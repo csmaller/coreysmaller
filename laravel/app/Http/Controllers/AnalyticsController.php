@@ -35,6 +35,28 @@ class AnalyticsController extends Controller
         ], 201);
     }
 
+    public function storeEvent(Request $request): JsonResponse
+    {
+        $name = $request->input('name');
+        $allowed = ['epk', 'song-list'];
+
+        if (!is_string($name) || !in_array($name, $allowed, true)) {
+            return response()->json([
+                'statusCode' => 400,
+                'message' => 'An event name is required.',
+                'timestamp' => now()->toIso8601String(),
+            ], 400);
+        }
+
+        $this->analytics->recordEvent($name);
+
+        return response()->json([
+            'success' => true,
+            'statusCode' => 201,
+            'timestamp' => now()->toIso8601String(),
+        ], 201);
+    }
+
     public function show(): JsonResponse
     {
         return response()->json([

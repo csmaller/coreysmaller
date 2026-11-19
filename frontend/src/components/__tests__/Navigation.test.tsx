@@ -43,9 +43,36 @@ describe('Navigation', () => {
     expect(screen.getByRole('link', { name: 'EPK' })).toHaveAttribute('href', '/#epk');
     expect(screen.queryByRole('link', { name: 'About' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
+    expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
     expect(screen.queryByRole('link', { name: 'coreysmaller@gmail.com' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /logout/i })).not.toBeInTheDocument();
+  });
+
+  it('scrolls to the press kit instead of another section', async () => {
+    const user = userEvent.setup();
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const epk = document.createElement('section');
+    epk.id = 'epk';
+    document.body.appendChild(epk);
+    jest.spyOn(epk, 'getBoundingClientRect').mockReturnValue({
+      top: 1400,
+      left: 0,
+      right: 0,
+      bottom: 1800,
+      width: 0,
+      height: 400,
+      x: 0,
+      y: 1400,
+      toJSON() { return {}; },
+    });
+
+    renderNav('/');
+    await user.click(screen.getByRole('link', { name: 'EPK' }));
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 1368);
+    epk.remove();
+    scrollTo.mockRestore();
   });
 
   it('marks the current section', () => {
@@ -60,6 +87,10 @@ describe('Navigation', () => {
 
     expect(screen.getByTestId('dashboard-link')).toHaveAttribute('href', '/admin');
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+    const logoutButton = screen.getByRole('button', { name: /logout/i });
+    const instagram = screen.getByRole('link', { name: 'Instagram' });
+    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
+    expect(logoutButton.compareDocumentPosition(instagram) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /logout/i }));
     expect(logout).toHaveBeenCalled();
   });

@@ -154,6 +154,41 @@ class EpkTest extends TestCase
         $this->assertFileDoesNotExist(storage_path('framework/testing/epk/'.$filename));
     }
 
+    public function test_reordering_photos_makes_the_first_one_main(): void
+    {
+        $headers = $this->adminHeaders();
+        $upload = $this->post('/api/epk/images', [
+            'images' => [
+                UploadedFile::fake()->image('one.jpg'),
+                UploadedFile::fake()->image('two.png'),
+                UploadedFile::fake()->image('three.jpg'),
+            ],
+        ], $headers)->assertOk();
+
+        $first = $upload->json('data.images.0.id');
+        $second = $upload->json('data.images.1.id');
+        $third = $upload->json('data.images.2.id');
+
+        $this->putJson('/api/epk/images/order', [
+            'ids' => [$third, $second, $first],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.images.0.id', $third)
+            ->assertJsonPath('data.images.0.isMain', true)
+            ->assertJsonPath('data.images.1.id', $second)
+            ->assertJsonPath('data.images.1.isMain', false)
+            ->assertJsonPath('data.images.2.id', $first);
+
+        $this->putJson('/api/epk/images/order', [
+            'ids' => [$third],
+        ], $headers)
+            ->assertStatus(400)
+            ->assertJsonPath('errors.0', 'Send every photo in the new order.');
+
+        $this->assertTrue((bool) EpkImage::query()->find($third)->isMain);
+        $this->assertSame(2, (int) EpkImage::query()->find($second)->sortOrder);
+    }
+
     private function adminHeaders(): array
     {
         return ['Authorization' => 'Bearer '.auth('api')->login($this->admin)];

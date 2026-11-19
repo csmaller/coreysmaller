@@ -18,6 +18,13 @@ jest.mock('../../../contexts/AuthContext', () => ({
 
 const getEpk = jest.fn();
 const saveSongs = jest.fn();
+const recordEvent = jest.fn();
+
+jest.mock('../../../services/analytics', () => ({
+  analyticsService: {
+    recordEvent: (...args: unknown[]) => recordEvent(...args),
+  },
+}));
 
 jest.mock('../../../services/epk', () => ({
   epkService: {
@@ -52,6 +59,8 @@ describe('ElectronicPressKit songs', () => {
     role = null;
     getEpk.mockReset();
     saveSongs.mockReset();
+    recordEvent.mockReset();
+    recordEvent.mockResolvedValue(undefined);
     getEpk.mockResolvedValue(kit);
   });
 
@@ -90,5 +99,31 @@ describe('ElectronicPressKit songs', () => {
     ]);
     expect(await screen.findByRole('status')).toHaveTextContent('Song saved.');
     expect(screen.getByRole('button', { name: 'Althea — Grateful Dead' })).toBeInTheDocument();
+  });
+
+  it('records a song list download from either button', async () => {
+    const user = userEvent.setup();
+    render(<ElectronicPressKit />);
+
+    expect(await screen.findByText('420 Blues — Jeffrey Foucault')).toBeInTheDocument();
+    const downloads = screen.getAllByRole('link', { name: 'Download song list' });
+    expect(downloads).toHaveLength(2);
+    await user.click(downloads[0]);
+    await user.click(downloads[1]);
+
+    expect(recordEvent).toHaveBeenCalledTimes(2);
+    expect(recordEvent).toHaveBeenCalledWith('song-list');
+  });
+
+  it('shows video above the song list', async () => {
+    getEpk.mockResolvedValue({
+      ...kit,
+      videos: [{ id: 'video-1', title: 'Live at the barn', youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }],
+    });
+    render(<ElectronicPressKit />);
+
+    const video = await screen.findByRole('heading', { name: 'Video' });
+    const songs = screen.getByRole('heading', { name: 'Song list' });
+    expect(video.compareDocumentPosition(songs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RichTextEditor } from './RichTextEditor';
-import { blogService } from '../../services/blog';
+import { blogService, type HomeFeature } from '../../services/blog';
+import { HomePagePicker } from './HomePagePicker';
 import { isValidUrl, sanitizeUrl } from '../../utils/security';
 import { parseTags } from '../../utils/tags';
 import type { CreateBlogPostDto, UpdateBlogPostDto } from '../../services/blog';
@@ -12,6 +13,8 @@ interface BlogEditorProps {
   onCancel?: () => void;
   onClose?: () => void;
   onEditVolume?: (title: string) => void;
+  homeSelection?: HomeFeature[];
+  onPlaceHome?: (kind: 'post' | 'volume', subject: string, sortOrder: number | null) => void;
 }
 
 const EXCERPT_LIMIT = 250;
@@ -42,6 +45,8 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
   onCancel,
   onClose,
   onEditVolume,
+  homeSelection = [],
+  onPlaceHome,
 }) => {
   const [formData, setFormData] = useState<CreateBlogPostDto>({
     title: '',
@@ -397,6 +402,26 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
             Leave this on Select a volume for a standalone post. Posts that share a volume name show up as one title on Words.
           </p>
         </div>
+
+        {onPlaceHome ? (
+          <div className="border border-gray-200 rounded-md p-4">
+            <p className="text-sm font-medium text-gray-900">Words on the home page</p>
+            {post?.id ? (
+              <>
+                <p className="text-sm text-gray-600 mt-1 mb-3">Check Words to show this post under Words. The home page lists at most 3 posts or volumes.</p>
+                <HomePagePicker
+                  kind="post"
+                  subject={String(post.id)}
+                  label={post.title}
+                  selection={homeSelection}
+                  onChange={onPlaceHome}
+                />
+              </>
+            ) : (
+              <p className="text-sm text-gray-600 mt-1">Save this post, then check Words to show it on the home page.</p>
+            )}
+          </div>
+        ) : null}
 
         {/* Status */}
         <div className="flex flex-wrap gap-6">

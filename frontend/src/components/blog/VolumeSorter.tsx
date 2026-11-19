@@ -68,6 +68,8 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
         onBack={() => selectVolume(null)}
         onEditChapter={onEditChapter}
         onDeleteChapter={onDeleteChapter}
+        homeSelection={homeSelection}
+        onPlaceHome={onPlaceHome}
         onSaved={(updated) => {
           setEditingTitle(updated.title);
           setVolumes((current) => current.map((volume) => (
@@ -82,7 +84,7 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
     <section className="bg-white border rounded-lg p-6 mb-8">
       <h2 className="text-xl font-semibold text-gray-900">Volumes</h2>
       <p className="text-sm text-gray-600 mt-1 mb-4">
-        Edit a volume to change its title, description, and chapters. Check Home to show a volume on the main page.
+        Edit a volume to change its title, description, and chapters. Check Words to show a volume under Words on the home page. Up to 3 posts or volumes.
       </p>
       {error ? <p className="text-sm text-red-600 mb-3">{error}</p> : null}
       <ul className="space-y-2">
@@ -94,7 +96,7 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
             <button
               type="button"
               onClick={() => selectVolume(volume.title)}
-              className="text-left"
+              className="min-w-0 flex-1 text-left"
             >
               <p className="text-sm font-medium text-gray-900">{volume.title}</p>
               <p className="text-xs text-gray-500">
@@ -102,22 +104,24 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
                 {volume.wordCount != null ? ` · ${formatWordCount(volume.wordCount)}` : ''}
               </p>
             </button>
-            <button
-              type="button"
-              onClick={() => selectVolume(volume.title)}
-              className="text-blue-600 hover:text-blue-900 text-sm font-medium"
-            >
-              Edit
-            </button>
-            {onPlaceHome ? (
-              <HomePagePicker
-                kind="volume"
-                subject={volume.slug}
-                label={volume.title}
-                selection={homeSelection}
-                onChange={onPlaceHome}
-              />
-            ) : null}
+            <div className="ml-auto flex shrink-0 items-center gap-4">
+              {onPlaceHome ? (
+                <HomePagePicker
+                  kind="volume"
+                  subject={volume.slug}
+                  label={volume.title}
+                  selection={homeSelection}
+                  onChange={onPlaceHome}
+                />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => selectVolume(volume.title)}
+                className="text-blue-600 hover:text-blue-900 text-sm font-medium"
+              >
+                Edit
+              </button>
+            </div>
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Audio;
 use App\Models\BlogPost;
 use App\Models\Music;
@@ -18,6 +19,16 @@ class AnalyticsService
 
         PageView::create([
             'path' => $path,
+            'createdAt' => now(),
+        ]);
+    }
+
+    public function recordEvent(string $name): void
+    {
+        $this->ensureEventsTable();
+
+        AnalyticsEvent::create([
+            'name' => $name,
             'createdAt' => now(),
         ]);
     }
@@ -47,10 +58,19 @@ class AnalyticsService
             ])
             ->values();
 
+        $this->ensureEventsTable();
+        $weekStart = now()->subDays(6)->startOfDay();
+
         return [
             'totalViews' => PageView::count(),
             'lastSevenDays' => $days,
             'topPages' => $topPages,
+            'events' => [
+                'epk' => $this->eventCount('epk'),
+                'songList' => $this->eventCount('song-list'),
+                'epkLastSevenDays' => $this->eventCount('epk', $weekStart),
+                'songListLastSevenDays' => $this->eventCount('song-list', $weekStart),
+            ],
             'content' => [
                 'blogPosts' => BlogPost::count(),
                 'publishedPosts' => BlogPost::where('status', 'published')->count(),
@@ -65,6 +85,16 @@ class AnalyticsService
         ];
     }
 
+    private function eventCount(string $name, ?Carbon $since = null): int
+    {
+        $query = AnalyticsEvent::query()->where('name', $name);
+        if ($since) {
+            $query->where('createdAt', '>=', $since);
+        }
+
+        return $query->count();
+    }
+
     private function ensureTable(): void
     {
         if (Schema::hasTable('page_views')) {
@@ -77,6 +107,21 @@ class AnalyticsService
             $table->timestamp('createdAt', 6)->useCurrent();
             $table->index('createdAt');
             $table->index('path');
+        });
+    }
+
+    private function ensureEventsTable(): void
+    {
+        if (Schema::hasTable('analytics_events')) {
+            return;
+        }
+
+        Schema::create('analytics_events', function ($table) {
+            $table->id();
+            $table->string('name', 64);
+            $table->timestamp('createdAt', 6)->useCurrent();
+            $table->index('createdAt');
+            $table->index('name');
         });
     }
 }

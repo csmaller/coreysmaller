@@ -169,68 +169,70 @@ export default function ContactForm() {
 
   return (
     <>
-      <form
-        ref={formRef}
-        onSubmit={handleSubmit}
-        noValidate
-        className="login-panel"
-      >
+      <div className="login-panel contact-panel">
         <div className="contact-heading">
           <h1 className="display section-title">Say hi.</h1>
           <p>Music, writing, or a booking.</p>
         </div>
-        <address className="contact-aside">
-          <a href="mailto:coreysmaller@gmail.com">coreysmaller@gmail.com</a>
-          <a href="tel:+14356596609">(435)659-6609</a>
-          <span>Edwards, CO</span>
-        </address>
-        <div className="contact-fields">
+        <div className="contact-split">
+          <address className="contact-aside">
+            <a href="mailto:coreysmaller@gmail.com">coreysmaller@gmail.com</a>
+            <a href="tel:+14356596609">(435)659-6609</a>
+            <span>Edwards, CO</span>
+          </address>
+          <div className="contact-divider" role="separator" />
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            noValidate
+            className="contact-fields"
+          >
+            <Field
+              label="Name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              value={values.name}
+              error={errors.name}
+              onChange={handleChange}
+              onBlur={handleBlur}
+            />
+            <Field
+              label="Email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              error={errors.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
+            />
+            <Field
+              as="textarea"
+              label="Message"
+              name="message"
+              rows={5}
+              value={values.message}
+              error={errors.message}
+              onChange={handleChange}
+              onBlur={handleBlur}
+            />
 
-        <Field
-          label="Name"
-          name="name"
-          type="text"
-          autoComplete="name"
-          value={values.name}
-          error={errors.name}
-          onChange={handleChange}
-          onBlur={handleBlur}
-        />
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          value={values.email}
-          error={errors.email}
-          onChange={handleChange}
-          onBlur={handleBlur}
-        />
-        <Field
-          as="textarea"
-          label="Message"
-          name="message"
-          rows={5}
-          value={values.message}
-          error={errors.message}
-          onChange={handleChange}
-          onBlur={handleBlur}
-        />
+            <div className="contact-trap" aria-hidden="true">
+              <label htmlFor="website">Website</label>
+              <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+            </div>
 
-        <div className="contact-trap" aria-hidden="true">
-          <label htmlFor="website">Website</label>
-          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-primary btn-block"
+            >
+              {submitting ? 'Sending…' : 'Send message'}
+            </button>
+          </form>
         </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="btn btn-primary btn-block"
-        >
-          {submitting ? 'Sending…' : 'Send message'}
-        </button>
-        </div>
-      </form>
+      </div>
 
       {toast && <Toast kind={toast.kind} message={toast.message} onDismiss={dismissToast} />}
     </>

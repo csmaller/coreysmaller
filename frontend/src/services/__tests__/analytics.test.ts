@@ -12,9 +12,13 @@ describe('analyticsService', () => {
     });
 
     await analyticsService.recordPageView('/blog');
+    await analyticsService.recordEvent('epk');
+    await analyticsService.recordEvent('song-list');
     const summary = await analyticsService.getSummary();
 
     expect(apiService.post).toHaveBeenCalledWith('/analytics/views', { path: '/blog' });
+    expect(apiService.post).toHaveBeenCalledWith('/analytics/events', { name: 'epk' });
+    expect(apiService.post).toHaveBeenCalledWith('/analytics/events', { name: 'song-list' });
     expect(apiService.get).toHaveBeenCalledWith('/analytics');
     expect(summary.totalViews).toBe(4);
   });

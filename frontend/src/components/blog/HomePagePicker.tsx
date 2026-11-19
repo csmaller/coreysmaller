@@ -24,7 +24,7 @@ export const HomePagePicker: React.FC<HomePagePickerProps> = ({
         <input
           type="checkbox"
           checked={Boolean(current)}
-          aria-label={`Show ${label} on the home page`}
+          aria-label={`Show ${label} under Words`}
           onChange={(event) => {
             if (!event.target.checked) {
               onChange(kind, subject, null);
@@ -35,11 +35,11 @@ export const HomePagePicker: React.FC<HomePagePickerProps> = ({
             onChange(kind, subject, next);
           }}
         />
-        Home
+        Words
       </label>
       {current ? (
         <select
-          aria-label={`Home order for ${label}`}
+          aria-label={`Words order for ${label}`}
           value={current.sortOrder}
           onChange={(event) => onChange(kind, subject, Number(event.target.value))}
           className="border border-gray-300 rounded px-2 py-1 text-sm"

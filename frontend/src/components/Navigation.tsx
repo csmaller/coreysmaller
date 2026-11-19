@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../contexts/AuthContext';
+import { scrollToId } from '../utils/scrollToId';
+import { InstagramLink } from './InstagramLink';
 
 const links = [
   { to: '/audio', label: 'Sounds' },
@@ -27,11 +29,7 @@ export const Navigation: React.FC = () => {
 
   const scrollToHash = (path: string) => {
     if (!path.startsWith('/#') || location.pathname !== '/') return;
-    const node = document.getElementById(path.slice(2));
-    if (!node || typeof node.scrollIntoView !== 'function') return;
-    const reduce = typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    node.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    scrollToId(path.slice(2));
   };
 
   const handleLogout = async () => {
@@ -90,6 +88,7 @@ export const Navigation: React.FC = () => {
             Logout
           </button>
         ) : null}
+        <InstagramLink />
       </nav>
     </header>
   );

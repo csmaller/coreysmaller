@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { ElectronicPressKit } from '../components/epk/ElectronicPressKit';
@@ -6,8 +6,8 @@ import { SEO } from '../components/SEO';
 import { contentAggregationService } from '../services/contentAggregation';
 import type { RecentContent } from '../services/contentAggregation';
 import { blogEntryHref } from '../utils/blogHref';
+import { scrollToId } from '../utils/scrollToId';
 import { WordCount } from '../components/blog/WordCount';
-import { defaultHomeCopy, homeParagraphs, homeService, type HomeCopy } from '../services/home';
 
 const emptyContent: RecentContent = {
   recentPosts: [],
@@ -34,30 +34,18 @@ export const Home: React.FC = () => {
   const location = useLocation();
   const [content, setContent] = useState<RecentContent>(emptyContent);
   const [loading, setLoading] = useState(true);
-  const [copy, setCopy] = useState<HomeCopy>(defaultHomeCopy);
+
+  useLayoutEffect(() => {
+    if (location.hash !== '#epk') return;
+    scrollToId('epk');
+  }, [location.hash, loading]);
 
   useEffect(() => {
     if (location.hash !== '#epk') return;
-    const node = document.getElementById('epk');
-    if (!node || typeof node.scrollIntoView !== 'function') return;
-    const reduce = typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    node.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }, [location.hash]);
-
-  useEffect(() => {
-    let active = true;
-    homeService.get()
-      .then((next) => {
-        if (active) setCopy(next);
-      })
-      .catch(() => {
-        if (active) setCopy(defaultHomeCopy);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    scrollToId('epk');
+    const frame = requestAnimationFrame(() => scrollToId('epk'));
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash, loading]);
 
   useEffect(() => {
     let active = true;
@@ -176,9 +164,12 @@ export const Home: React.FC = () => {
         </section>
 
         <section className="container section" id="blog">
-          <div className="section-head">
-            <h2 className="display section-title">Words</h2>
-            <span className="mono-label section-index">03 / <Link to="/blog">All posts &rarr;</Link></span>
+          <div className="section-intro">
+            <div className="section-head">
+              <h2 className="display section-title">Words</h2>
+              <span className="mono-label section-index">03 / <Link to="/blog">All posts &rarr;</Link></span>
+            </div>
+            <p className="section-lead">The essays on this site are the outlet. He writes them the same way he writes lyrics: to find out what he actually thinks. The subjects are the music, relationships, the mountains, training, and travel.</p>
           </div>
           {!loading && content.recentPosts.length === 0 ? <p>No posts yet.</p> : null}
           <div className="grid">
@@ -197,29 +188,6 @@ export const Home: React.FC = () => {
                 <WordCount count={post.wordCount} />
                 <span className="mono-label">Read &rarr;</span>
               </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className="container section about" id="about">
-          <h2 className="display section-title">
-            About<span className="accent">.</span>
-          </h2>
-          <div className="about-copy">
-            {homeParagraphs(copy.about).map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-        </section>
-
-        <section className="container section" aria-labelledby="about-writing">
-          <div className="section-head">
-            <h2 id="about-writing" className="display section-title">Writing</h2>
-            <span className="mono-label section-index">04 / <Link to="/blog">Read &rarr;</Link></span>
-          </div>
-          <div className="about-copy">
-            {homeParagraphs(copy.writing).map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
         </section>

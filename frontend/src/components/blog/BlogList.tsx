@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { blogService } from '../../services/blog';
+import { blogService, type HomeFeature } from '../../services/blog';
+import { HomePagePicker } from './HomePagePicker';
 import type { BlogPost, PaginationInfo } from '../../types';
 import { blogEntryHref } from '../../utils/blogHref';
 import { parseTags } from '../../utils/tags';
@@ -10,12 +11,16 @@ interface BlogListProps {
   showAdminActions?: boolean;
   onEdit?: (post: BlogPost) => void;
   onDelete?: (postId: number | string) => void;
+  homeSelection?: HomeFeature[];
+  onPlaceHome?: (kind: 'post' | 'volume', subject: string, sortOrder: number | null) => void;
 }
 
 export const BlogList: React.FC<BlogListProps> = ({ 
-  showAdminActions = false, 
-  onEdit, 
-  onDelete 
+  showAdminActions = false,
+  onEdit,
+  onDelete,
+  homeSelection = [],
+  onPlaceHome,
 }) => {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [pagination, setPagination] = useState<PaginationInfo>({
@@ -232,6 +237,17 @@ export const BlogList: React.FC<BlogListProps> = ({
                   </div>
                 )}
               </div>
+              {showAdminActions && onPlaceHome ? (
+                <div className="mt-3">
+                  <HomePagePicker
+                    kind={post.type === 'volume' ? 'volume' : 'post'}
+                    subject={post.type === 'volume' ? (post.slug || post.volumeSlug || '') : String(post.id)}
+                    label={post.title}
+                    selection={homeSelection}
+                    onChange={onPlaceHome}
+                  />
+                </div>
+              ) : null}
             </div>
 
             {showAdminActions && (

@@ -33,13 +33,13 @@ class BlogService
      * @param int $limit Items per page (default: 10)
      * @return array Paginated blog posts with metadata
      */
-    public function findAll(int $page = 1, int $limit = 10, string $audience = 'public', bool $manage = false): array
+    public function findAll(int $page = 1, int $limit = 10, string $audience = 'public', bool $manage = false, bool $volumesFirst = false): array
     {
         BlogPost::ensureVisibilityColumn();
         $includeDrafts = $manage && $audience === 'admin';
-        $cacheKey = "blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:" . ($includeDrafts ? '1' : '0');
+        $cacheKey = "blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:" . ($includeDrafts ? '1' : '0') . ':volumes:' . ($volumesFirst ? '1' : '0');
         
-        return Cache::remember($cacheKey, 300, function () use ($page, $limit, $audience, $includeDrafts) {
+        return Cache::remember($cacheKey, 300, function () use ($page, $limit, $audience, $includeDrafts, $volumesFirst) {
             if ($includeDrafts) {
                 $query = BlogPost::query()->orderBy('createdAt', 'desc');
                 $this->applyAudience($query, $audience, true);
@@ -54,7 +54,7 @@ class BlogService
 
             $query = BlogPost::query();
             $this->applyAudience($query, $audience, false);
-            $entries = $this->groupForReaders($query->get(), $audience === 'admin');
+            $entries = $this->groupForReaders($query->get(), $audience === 'admin', $volumesFirst);
             $total = count($entries);
 
             return [
@@ -328,7 +328,7 @@ class BlogService
      * @param \Illuminate\Support\Collection<int, BlogPost> $posts
      * @return array<int, array<string, mixed>>
      */
-    private function groupForReaders($posts, bool $withCounts = false): array
+    private function groupForReaders($posts, bool $withCounts = false, bool $volumesFirst = false): array
     {
         $entries = [];
         $volumes = [];
@@ -369,7 +369,17 @@ class BlogService
             ];
         }
 
-        usort($entries, fn ($left, $right) => $right['sort'] <=> $left['sort']);
+        usort($entries, function ($left, $right) use ($volumesFirst) {
+            if ($volumesFirst) {
+                $leftVolume = ($left['item']['type'] ?? '') === 'volume';
+                $rightVolume = ($right['item']['type'] ?? '') === 'volume';
+                if ($leftVolume !== $rightVolume) {
+                    return $leftVolume ? -1 : 1;
+                }
+            }
+
+            return $right['sort'] <=> $left['sort'];
+        });
 
         return array_map(fn ($entry) => $entry['item'], $entries);
     }

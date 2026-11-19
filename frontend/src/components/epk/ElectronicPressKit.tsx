@@ -3,6 +3,7 @@ import { useAuthContext } from '../../contexts/AuthContext';
 import { Toast } from '../Toast';
 import { emptyEpk, epkService, type EpkKit, type EpkSong } from '../../services/epk';
 import { videoEmbed } from '../../utils/videoEmbed';
+import { analyticsService } from '../../services/analytics';
 
 function soundCloudSrc(url: string) {
   const params = new URLSearchParams({
@@ -22,6 +23,10 @@ function soundCloudSrc(url: string) {
 
 function songLabel(song: EpkSong) {
   return song.artist ? `${song.title} — ${song.artist}` : song.title;
+}
+
+function recordSongListDownload() {
+  analyticsService.recordEvent('song-list').catch(() => {});
 }
 
 export const ElectronicPressKit: React.FC = () => {
@@ -90,7 +95,7 @@ export const ElectronicPressKit: React.FC = () => {
         <div className="section-head">
           <h2 id="epk-title" className="display section-title">Electronic Press Kit</h2>
         </div>
-        <a className="btn" href={epkService.songListUrl()}>Download song list</a>
+        <a className="btn" href={epkService.songListUrl()} onClick={recordSongListDownload}>Download song list</a>
       </div>
 
       <div className="epk-grid">
@@ -102,6 +107,7 @@ export const ElectronicPressKit: React.FC = () => {
           )}
         </div>
         <div className="about-copy">
+          <h3 className="display epk-subhead">Bio</h3>
           {kit.bio ? <p className="epk-bio">{kit.bio}</p> : <p>Bio coming soon.</p>}
         </div>
         {others.length > 0 ? (
@@ -112,6 +118,31 @@ export const ElectronicPressKit: React.FC = () => {
           </div>
         ) : null}
       </div>
+
+      {kit.videos.length > 0 ? (
+        <div className="epk-block">
+          <h3 className="display epk-subhead">Video</h3>
+          <div className="epk-media">
+            {kit.videos.map((video) => {
+              const embed = videoEmbed(video.youtubeUrl);
+              return (
+                <figure key={video.id}>
+                  <figcaption>{video.title}</figcaption>
+                  {embed ? (
+                    <iframe
+                      className="epk-frame"
+                      src={embed.src}
+                      title={video.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : null}
+                </figure>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="epk-block">
         <h3 className="display epk-subhead">Song list</h3>
@@ -161,37 +192,12 @@ export const ElectronicPressKit: React.FC = () => {
                 </li>
               ))}
             </ol>
-            <a className="btn" href={epkService.songListUrl()}>Download song list</a>
+            <a className="btn" href={epkService.songListUrl()} onClick={recordSongListDownload}>Download song list</a>
           </>
         ) : (
           <p>Song list coming soon.</p>
         )}
       </div>
-
-      {kit.videos.length > 0 ? (
-        <div className="epk-block">
-          <h3 className="display epk-subhead">Video</h3>
-          <div className="epk-media">
-            {kit.videos.map((video) => {
-              const embed = videoEmbed(video.youtubeUrl);
-              return (
-                <figure key={video.id}>
-                  <figcaption>{video.title}</figcaption>
-                  {embed ? (
-                    <iframe
-                      className="epk-frame"
-                      src={embed.src}
-                      title={video.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  ) : null}
-                </figure>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
 
       {kit.audio.length > 0 ? (
         <div className="epk-block">

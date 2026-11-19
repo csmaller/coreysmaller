@@ -405,7 +405,7 @@ class BlogTest extends TestCase
         $response->assertOk();
 
         $titles = collect($response->json('data'))->pluck('title');
-        $this->assertEquals(['A single essay', 'Relationships'], $titles->sort()->values()->all());
+        $this->assertSame(['Relationships', 'A single essay'], $titles->values()->all());
         $this->assertFalse($titles->contains('Relationships chapters 1-4'));
 
         $volume = collect($response->json('data'))->firstWhere('type', 'volume');

@@ -83,6 +83,11 @@ export const epkService = {
     return response.data;
   },
 
+  async reorderImages(ids: string[]): Promise<EpkKit> {
+    const response = await apiService.put<EpkResponse>('/epk/images/order', { ids });
+    return response.data;
+  },
+
   async makeMain(id: string): Promise<EpkKit> {
     const response = await apiService.post<EpkResponse>(`/epk/images/${id}/main`, {});
     return response.data;

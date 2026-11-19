@@ -109,7 +109,11 @@ describe('VolumeSorter', () => {
       />
     );
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Show Relationships on the home page' }));
+    const words = await screen.findByRole('checkbox', { name: 'Show Relationships under Words' });
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    expect(words.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.click(words);
 
     expect(onPlaceHome).toHaveBeenCalledWith('volume', 'relationships', 1);
   });

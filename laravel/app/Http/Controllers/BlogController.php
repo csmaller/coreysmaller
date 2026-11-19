@@ -69,7 +69,7 @@ class BlogController extends Controller
         
         $audience = $this->audience($request);
         $manage = $request->query('manage') === '1';
-        $result = $this->blogService->findAll($page, $limit, $audience, $manage);
+        $result = $this->blogService->findAll($page, $limit, $audience, $manage, !$manage);
         $data = ($result['grouped'] ?? false)
             ? $result['data']
             : $this->attachWordCounts(

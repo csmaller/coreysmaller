@@ -24,6 +24,13 @@ const TrackPageView: React.FC = () => {
     analyticsService.recordPageView(path).catch(() => {});
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (location.pathname !== '/' || location.hash !== '#epk') {
+      return;
+    }
+    analyticsService.recordEvent('epk').catch(() => {});
+  }, [location.pathname, location.hash]);
+
   return null;
 };
 

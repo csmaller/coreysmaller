@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AdminNavigation } from '../components/admin';
 import { Toast } from '../components/Toast';
 import { emptyEpk, epkService, type EpkKit } from '../services/epk';
@@ -17,6 +17,8 @@ export const AdminEpk: React.FC = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingSongs, setSavingSongs] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [overId, setOverId] = useState<string | null>(null);
+  const draggingId = useRef<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
@@ -95,13 +97,23 @@ export const AdminEpk: React.FC = () => {
     }
   };
 
-  const makeMain = async (id: string) => {
+  const reorderImages = async (fromId: string, toId: string) => {
+    if (fromId === toId) return;
+    const current = kit.images;
+    const from = current.findIndex((image) => image.id === fromId);
+    const to = current.findIndex((image) => image.id === toId);
+    if (from < 0 || to < 0) return;
+    const next = [...current];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    const ordered = next.map((image, index) => ({ ...image, isMain: index === 0 }));
+    setKit((previous) => ({ ...previous, images: ordered }));
     try {
       setToast(null);
-      applyKit(await epkService.makeMain(id));
-      setToast({ kind: 'success', message: 'Main photo updated.' });
+      applyKit(await epkService.reorderImages(ordered.map((image) => image.id)));
     } catch (err) {
-      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not update the main photo.' });
+      setKit((previous) => ({ ...previous, images: current }));
+      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Could not rearrange the photos.' });
     }
   };
 
@@ -187,18 +199,44 @@ export const AdminEpk: React.FC = () => {
 
         <section className="bg-white shadow-sm border rounded-lg p-6 space-y-4">
           <h2 className="text-lg font-medium text-gray-900">Photos</h2>
-          <p className="text-sm text-gray-600">Upload one or more images. One photo is the main image on the press kit.</p>
+          <p className="text-sm text-gray-600">Drag photos to rearrange them. The photo dropped in the top left becomes the main image.</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {kit.images.map((image) => (
-              <figure key={image.id} className="space-y-2">
-                <img src={image.url} alt={image.alt} className="w-full h-40 object-cover rounded-md bg-gray-100" />
+              <figure
+                key={image.id}
+                className={`space-y-2 rounded-md ${overId === image.id ? 'ring-2 ring-blue-600' : ''}`}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setOverId(image.id);
+                }}
+                onDragLeave={() => setOverId((current) => (current === image.id ? null : current))}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const fromId = draggingId.current;
+                  draggingId.current = null;
+                  setOverId(null);
+                  if (fromId) reorderImages(fromId, image.id);
+                }}
+              >
+                <img
+                  src={image.url}
+                  alt={image.alt}
+                  draggable
+                  onDragStart={(event) => {
+                    draggingId.current = image.id;
+                    if (event.dataTransfer) {
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', image.id);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    draggingId.current = null;
+                    setOverId(null);
+                  }}
+                  className="w-full h-40 object-cover rounded-md bg-gray-100 cursor-grab active:cursor-grabbing"
+                />
                 <figcaption className="text-sm text-gray-700">{image.isMain ? 'Main photo' : 'Additional photo'}</figcaption>
-                <div className="flex gap-3">
-                  {image.isMain ? null : (
-                    <button type="button" className="text-sm text-blue-700" onClick={() => makeMain(image.id)}>Make main</button>
-                  )}
-                  <button type="button" className="text-sm text-red-700" onClick={() => removeImage(image.id)}>Delete</button>
-                </div>
+                <button type="button" className="text-sm text-red-700" onClick={() => removeImage(image.id)}>Delete</button>
               </figure>
             ))}
           </div>

@@ -43,6 +43,7 @@ Route::prefix('auth')->middleware('rate.limit:auth')->group(function () {
 });
 
 Route::post('analytics/views', [AnalyticsController::class, 'store'])->middleware('rate.limit:api');
+Route::post('analytics/events', [AnalyticsController::class, 'storeEvent'])->middleware('rate.limit:api');
 Route::post('contact', [ContactController::class, 'store'])->middleware('rate.limit:contact');
 
 Route::get('home', [HomePageController::class, 'show']);
@@ -54,6 +55,7 @@ Route::middleware(['jwt.auth', 'admin'])->group(function () {
     Route::put('epk', [EpkController::class, 'update']);
     Route::put('epk/songs', [EpkController::class, 'updateSongs']);
     Route::post('epk/images', [EpkController::class, 'storeImages']);
+    Route::put('epk/images/order', [EpkController::class, 'reorderImages']);
     Route::post('epk/images/{id}/main', [EpkController::class, 'makeMain']);
     Route::delete('epk/images/{id}', [EpkController::class, 'destroyImage']);
 });

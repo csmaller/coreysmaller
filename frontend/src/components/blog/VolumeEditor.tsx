@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { blogService, type BlogChapter, type BlogVolume } from '../../services/blog';
+import { blogService, type BlogChapter, type BlogVolume, type HomeFeature } from '../../services/blog';
 import { Toast } from '../Toast';
 import { formatWordCount } from './WordCount';
+import { HomePagePicker } from './HomePagePicker';
 
 interface VolumeEditorProps {
   volume: BlogVolume;
@@ -9,6 +10,8 @@ interface VolumeEditorProps {
   onEditChapter?: (chapter: BlogChapter) => void;
   onDeleteChapter?: (chapter: BlogChapter) => void;
   onSaved: (volume: BlogVolume) => void;
+  homeSelection?: HomeFeature[];
+  onPlaceHome?: (kind: 'post' | 'volume', subject: string, sortOrder: number | null) => void;
 }
 
 function chapterList(volume: BlogVolume): BlogChapter[] {
@@ -28,6 +31,8 @@ export const VolumeEditor: React.FC<VolumeEditorProps> = ({
   onEditChapter,
   onDeleteChapter,
   onSaved,
+  homeSelection = [],
+  onPlaceHome,
 }) => {
   const [title, setTitle] = useState(volume.title);
   const [description, setDescription] = useState(volume.description || '');
@@ -109,6 +114,19 @@ export const VolumeEditor: React.FC<VolumeEditorProps> = ({
           <span className="word-count">{formatWordCount(volume.wordCount)}</span>
         ) : null}
       </h2>
+      {onPlaceHome ? (
+        <div className="mt-4 border border-gray-200 rounded-md p-4">
+          <p className="text-sm font-medium text-gray-900">Words on the home page</p>
+          <p className="text-sm text-gray-600 mt-1 mb-3">Check Words to show this volume under Words. The home page lists at most 3 posts or volumes.</p>
+          <HomePagePicker
+            kind="volume"
+            subject={volume.slug}
+            label={volume.title}
+            selection={homeSelection}
+            onChange={onPlaceHome}
+          />
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-red-600 mt-3">{error}</p> : null}
       <div className="mt-4 space-y-4">
         <div>

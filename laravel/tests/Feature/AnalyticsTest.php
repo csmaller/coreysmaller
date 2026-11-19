@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AnalyticsEvent;
 use App\Models\Audio;
 use App\Models\BlogPost;
 use App\Models\Music;
@@ -58,6 +59,34 @@ class AnalyticsTest extends TestCase
             ->assertStatus(400);
 
         $this->assertSame(0, PageView::count());
+    }
+
+    public function test_store_event_counts_epk_visits_and_song_list_downloads(): void
+    {
+        $this->postJson('/api/analytics/events', ['name' => 'epk'])->assertCreated();
+        $this->postJson('/api/analytics/events', ['name' => 'song-list'])->assertCreated();
+        $this->postJson('/api/analytics/events', ['name' => 'song-list'])->assertCreated();
+
+        $this->postJson('/api/analytics/events', ['name' => 'other'])
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'An event name is required.');
+
+        $this->postJson('/api/analytics/events', [])
+            ->assertStatus(400);
+
+        $this->assertSame(1, AnalyticsEvent::where('name', 'epk')->count());
+        $this->assertSame(2, AnalyticsEvent::where('name', 'song-list')->count());
+        $this->assertSame(0, PageView::count());
+
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->adminToken(),
+        ])->getJson('/api/analytics')
+            ->assertOk()
+            ->assertJsonPath('data.totalViews', 0)
+            ->assertJsonPath('data.events.epk', 1)
+            ->assertJsonPath('data.events.songList', 2)
+            ->assertJsonPath('data.events.epkLastSevenDays', 1)
+            ->assertJsonPath('data.events.songListLastSevenDays', 2);
     }
 
     public function test_summary_requires_an_admin(): void

@@ -347,7 +347,7 @@ export const AdminBlog: React.FC = () => {
             <div className="bg-white shadow-sm border rounded-lg overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-200">
                 <h3 className="text-lg font-medium text-gray-900">Blog Posts</h3>
-                <p className="text-sm text-gray-600 mt-1">Check Home on up to 3 posts or volumes, then set the order.</p>
+                <p className="text-sm text-gray-600 mt-1">Check Words on a post or a volume to show it under Words. The home page lists at most 3.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -355,9 +355,6 @@ export const AdminBlog: React.FC = () => {
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Title
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Home
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         Status
@@ -411,17 +408,17 @@ export const AdminBlog: React.FC = () => {
                                   {truncateContent(post.excerpt, 60)}
                                 </div>
                               )}
+                              <div className="mt-2">
+                                <HomePagePicker
+                                  kind="post"
+                                  subject={String(post.id)}
+                                  label={post.title}
+                                  selection={homeSelection}
+                                  onChange={placeOnHome}
+                                />
+                              </div>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <HomePagePicker
-                            kind="post"
-                            subject={String(post.id)}
-                            label={post.title}
-                            selection={homeSelection}
-                            onChange={placeOnHome}
-                          />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(post.status)}`}>
@@ -586,6 +583,8 @@ export const AdminBlog: React.FC = () => {
                 onCancel={closeEditor}
                 onClose={closeEditor}
                 onEditVolume={handleEditVolume}
+                homeSelection={homeSelection}
+                onPlaceHome={placeOnHome}
               />
             </div>
           </div>

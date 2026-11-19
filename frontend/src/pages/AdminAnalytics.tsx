@@ -20,7 +20,7 @@ export const AdminAnalytics: React.FC = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Site Analytics</h1>
         <p className="text-gray-600 mb-8">
-          Public page visits, counted once per page for each browser session.
+          Public page visits are counted once per page for each browser session. EPK visits and song list downloads are counted each time.
         </p>
 
         {error ? <p className="text-red-600">{error}</p> : null}
@@ -30,6 +30,16 @@ export const AdminAnalytics: React.FC = () => {
           <div className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <Stat label="Page visits" value={summary.totalViews} />
+              <Stat
+                label="EPK visits"
+                value={summary.events?.epk ?? 0}
+                note={`${summary.events?.epkLastSevenDays ?? 0} in the last 7 days`}
+              />
+              <Stat
+                label="Song list downloads"
+                value={summary.events?.songList ?? 0}
+                note={`${summary.events?.songListLastSevenDays ?? 0} in the last 7 days`}
+              />
               <Stat label="Published posts" value={summary.content.publishedPosts} />
               <Stat label="Video views" value={summary.content.videoViews} />
               <Stat label="Audio plays" value={summary.content.audioPlays + summary.content.musicPlays} />
@@ -73,9 +83,10 @@ export const AdminAnalytics: React.FC = () => {
   );
 };
 
-const Stat: React.FC<{ label: string; value: number }> = ({ label, value }) => (
+const Stat: React.FC<{ label: string; value: number; note?: string }> = ({ label, value, note }) => (
   <div className="bg-white p-6 rounded-lg shadow-sm border">
     <p className="text-sm text-gray-600">{label}</p>
     <p className="text-3xl font-semibold text-gray-900">{value}</p>
+    {note ? <p className="text-sm text-gray-500 mt-1">{note}</p> : null}
   </div>
 );

@@ -142,23 +142,36 @@ describe('Home', () => {
     expect(screen.getByRole('link', { name: /^watch$/i })).toHaveAttribute('href', '/video');
     expect(screen.getByRole('link', { name: /^read$/i })).toHaveAttribute('href', '/blog');
     expect(document.querySelector('.strip')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('heading', { name: /about/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /about/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/moved to Edwards, Colorado in 2026/)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Music' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Skiing' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Writing' })).toBeInTheDocument();
-    expect(screen.getByText(/moved to Edwards, Colorado in 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/essays on this site are the outlet/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Writing' })).not.toBeInTheDocument();
+    expect(screen.getByText('The essays on this site are the outlet. He writes them the same way he writes lyrics: to find out what he actually thinks. The subjects are the music, relationships, the mountains, training, and travel.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'About' })).not.toBeInTheDocument();
-    const mailLink = screen.getByRole('link', { name: /coreysmaller@gmail.com/i });
-    expect(mailLink).toHaveAttribute('href', 'mailto:coreysmaller@gmail.com');
-    expect(mailLink.closest('footer')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: /coreysmaller@gmail.com/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Music' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
-    expect(screen.getByRole('link', { name: 'Send a note' })).toHaveAttribute('href', '/contact');
+    expect(screen.queryByRole('link', { name: 'Send a note' })).not.toBeInTheDocument();
+    const footer = document.querySelector('footer');
+    expect(footer).toHaveTextContent('Corey Smaller™');
     const loginLink = screen.getByRole('link', { name: 'Login' });
     expect(loginLink).toHaveAttribute('href', '/login#login');
     expect(loginLink.closest('footer')).not.toBeNull();
-    expect(loginLink.compareDocumentPosition(screen.getByText(/© Corey Smaller/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(0);
+    const instagram = screen.getAllByRole('link', { name: 'Instagram' });
+    expect(instagram).toHaveLength(2);
+    instagram.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+    const footerInstagram = instagram.find((link) => link.closest('footer'));
+    expect(footerInstagram).toBeTruthy();
+    expect(instagram.filter((link) => link.closest('nav'))).toHaveLength(1);
+    const name = footer?.querySelector('.footer-name');
+    expect(name).not.toBeNull();
+    expect(name!.compareDocumentPosition(footerInstagram as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name?.parentElement).toBe(footerInstagram?.parentElement);
+    expect(footerInstagram!.compareDocumentPosition(loginLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/\[/)).not.toBeInTheDocument();
 
     expect(await screen.findByText('No audio yet.')).toBeInTheDocument();
@@ -180,8 +193,18 @@ describe('Home', () => {
   });
 
   it('scrolls to the press kit when the page is opened at #epk', async () => {
-    const scroll = jest.fn();
-    window.HTMLElement.prototype.scrollIntoView = scroll;
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: 800,
+      left: 0,
+      right: 0,
+      bottom: 900,
+      width: 0,
+      height: 100,
+      x: 0,
+      y: 800,
+      toJSON() { return {}; },
+    });
     getRecentContent.mockResolvedValue({
       recentPosts: [],
       featuredMusic: [],
@@ -200,7 +223,9 @@ describe('Home', () => {
     });
     const heading = screen.getByRole('heading', { name: 'Electronic Press Kit' });
     expect(heading.compareDocumentPosition(downloads[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(scrollTo).toHaveBeenCalledWith(0, 768);
+    scrollTo.mockRestore();
+    jest.restoreAllMocks();
   });
 
   it('shows the saved about and writing blurbs', async () => {
@@ -217,8 +242,9 @@ describe('Home', () => {
 
     renderHome();
 
-    expect(await screen.findByText('First about paragraph.')).toBeInTheDocument();
-    expect(screen.getByText('Second about paragraph.')).toBeInTheDocument();
-    expect(screen.getByText('A new writing blurb.')).toBeInTheDocument();
+    expect(screen.queryByText('First about paragraph.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Second about paragraph.')).not.toBeInTheDocument();
+    expect(screen.queryByText('A new writing blurb.')).not.toBeInTheDocument();
+    expect(screen.getByText(/relationships, the mountains, training, and travel/)).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminEpk } from '../AdminEpk';
@@ -17,6 +17,7 @@ jest.mock('../../contexts/AuthContext', () => ({
 
 const getEpk = jest.fn();
 const saveSongs = jest.fn();
+const reorderImages = jest.fn();
 
 jest.mock('../../services/epk', () => ({
   epkService: {
@@ -24,6 +25,7 @@ jest.mock('../../services/epk', () => ({
     saveProfile: jest.fn(),
     saveSongs: (...args: unknown[]) => saveSongs(...args),
     uploadImages: jest.fn(),
+    reorderImages: (...args: unknown[]) => reorderImages(...args),
     makeMain: jest.fn(),
     deleteImage: jest.fn(),
   },
@@ -41,6 +43,7 @@ describe('AdminEpk', () => {
   beforeEach(() => {
     getEpk.mockReset();
     saveSongs.mockReset();
+    reorderImages.mockReset();
     getEpk.mockResolvedValue({
       bio: 'Press bio',
       contact: { email: 'press@example.com', phone: '555-0100', location: 'Edwards', note: 'Bookings' },
@@ -99,5 +102,50 @@ describe('AdminEpk', () => {
     ]);
     expect(await screen.findByRole('status')).toHaveTextContent('Selected songs deleted.');
     expect(screen.queryByDisplayValue('Lovers Eye')).not.toBeInTheDocument();
+  });
+
+  it('makes the photo dropped in the top left the main image', async () => {
+    getEpk.mockResolvedValue({
+      bio: 'Press bio',
+      contact: { email: '', phone: '', location: '', note: '' },
+      images: [
+        { id: 'img-1', url: 'https://example.com/a.jpg', alt: 'First', isMain: true },
+        { id: 'img-2', url: 'https://example.com/b.jpg', alt: 'Second', isMain: false },
+        { id: 'img-3', url: 'https://example.com/c.jpg', alt: 'Third', isMain: false },
+      ],
+      songs: [],
+      videos: [],
+      audio: [],
+    });
+    reorderImages.mockImplementation(async (ids: string[]) => ({
+      bio: 'Press bio',
+      contact: { email: '', phone: '', location: '', note: '' },
+      images: [
+        { id: 'img-3', url: 'https://example.com/c.jpg', alt: 'Third', isMain: true },
+        { id: 'img-1', url: 'https://example.com/a.jpg', alt: 'First', isMain: false },
+        { id: 'img-2', url: 'https://example.com/b.jpg', alt: 'Second', isMain: false },
+      ].sort((left, right) => ids.indexOf(left.id) - ids.indexOf(right.id)).map((image, index) => ({ ...image, isMain: index === 0 })),
+      songs: [],
+      videos: [],
+      audio: [],
+    }));
+
+    render(
+      <MemoryRouter>
+        <AdminEpk />
+      </MemoryRouter>
+    );
+
+    const third = await screen.findByRole('img', { name: 'Third' });
+    const firstFigure = screen.getByRole('img', { name: 'First' }).closest('figure');
+    expect(firstFigure).not.toBeNull();
+    fireEvent.dragStart(third);
+    fireEvent.dragOver(firstFigure as HTMLElement);
+    fireEvent.drop(firstFigure as HTMLElement);
+
+    expect(reorderImages).toHaveBeenCalledWith(['img-3', 'img-1', 'img-2']);
+    expect(await screen.findByText('Main photo')).toBeInTheDocument();
+    const photos = screen.getAllByRole('img');
+    expect(photos[0]).toHaveAttribute('alt', 'Third');
   });
 });

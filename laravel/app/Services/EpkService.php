@@ -13,6 +13,7 @@ use App\Support\EpkSchema;
 use App\Support\SongListPdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class EpkService
 {
@@ -142,6 +143,39 @@ class EpkService
         EpkImage::query()->where('id', '!=', $image->id)->update(['isMain' => false]);
         $image->isMain = true;
         $image->save();
+
+        return $this->kit();
+    }
+
+    /**
+     * @param array<int, string> $ids
+     */
+    public function reorderImages(array $ids): array
+    {
+        EpkSchema::ensure();
+        $images = EpkImage::query()->get()->keyBy('id');
+        $unique = array_values(array_unique($ids));
+
+        if (count($unique) !== $images->count() || count($unique) !== count($ids)) {
+            throw ValidationException::withMessages([
+                'ids' => 'Send every photo in the new order.',
+            ]);
+        }
+
+        foreach ($unique as $id) {
+            if (!$images->has($id)) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Send every photo in the new order.',
+                ]);
+            }
+        }
+
+        foreach ($unique as $index => $id) {
+            $image = $images->get($id);
+            $image->sortOrder = $index + 1;
+            $image->isMain = $index === 0;
+            $image->save();
+        }
 
         return $this->kit();
     }

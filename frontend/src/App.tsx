@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ScrollToTop } from './components/ScrollToTop';
 import { usePerformanceMonitoring } from './hooks/usePerformanceMonitoring';
 
 // Lazy load components for code splitting
@@ -37,6 +38,7 @@ function App() {
       <HelmetProvider>
         <AuthProvider>
         <Router>
+          <ScrollToTop />
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
               {/* Public Routes */}

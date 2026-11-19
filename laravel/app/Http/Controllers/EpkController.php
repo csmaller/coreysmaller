@@ -77,6 +77,19 @@ class EpkController extends Controller
         ]);
     }
 
+    public function reorderImages(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'string'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->epk->reorderImages($data['ids']),
+        ]);
+    }
+
     public function makeMain(string $id): JsonResponse
     {
         return response()->json([
