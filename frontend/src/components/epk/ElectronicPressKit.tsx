@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '../../contexts/AuthContext';
 import { Toast } from '../Toast';
-import { emptyEpk, epkService, type EpkKit, type EpkSong } from '../../services/epk';
+import { emptyEpk, epkService, type EpkImage, type EpkKit, type EpkSong } from '../../services/epk';
 import { videoEmbed } from '../../utils/videoEmbed';
 import { analyticsService } from '../../services/analytics';
+import type { VideoContent } from '../../types';
 
 function soundCloudSrc(url: string) {
   const params = new URLSearchParams({
@@ -29,6 +30,23 @@ function recordSongListDownload() {
   analyticsService.recordEvent('song-list').catch(() => {});
 }
 
+type OpenMedia =
+  | { kind: 'image'; image: EpkImage }
+  | { kind: 'video'; video: VideoContent };
+
+function videoPoster(video: VideoContent) {
+  if (video.thumbnail) return video.thumbnail;
+  const embed = videoEmbed(video.youtubeUrl);
+  if (embed?.provider === 'youtube') return `https://i.ytimg.com/vi/${embed.id}/hqdefault.jpg`;
+  return null;
+}
+
+function withAutoplay(src: string) {
+  const url = new URL(src);
+  url.searchParams.set('autoplay', '1');
+  return url.toString();
+}
+
 export const ElectronicPressKit: React.FC = () => {
   const { user } = useAuthContext();
   const canEdit = user?.role === 'admin';
@@ -38,6 +56,8 @@ export const ElectronicPressKit: React.FC = () => {
   const [draftArtist, setDraftArtist] = useState('');
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [openMedia, setOpenMedia] = useState<OpenMedia | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +72,27 @@ export const ElectronicPressKit: React.FC = () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !openMedia) return;
+    try {
+      if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+    } catch {
+      // Some browsers leave the dialog closed when showModal is unavailable.
+    }
+    if (!dialog.open) dialog.setAttribute('open', '');
+  }, [openMedia]);
+
+  const closeMedia = () => {
+    const dialog = dialogRef.current;
+    try {
+      if (dialog?.open && typeof dialog.close === 'function') dialog.close();
+    } catch {
+      dialog?.removeAttribute('open');
+    }
+    setOpenMedia(null);
+  };
 
   const startEdit = (song: EpkSong) => {
     setEditingId(song.id);
@@ -87,6 +128,7 @@ export const ElectronicPressKit: React.FC = () => {
   const main = kit.images.find((image) => image.isMain) ?? kit.images[0];
   const others = kit.images.filter((image) => image !== main);
   const contact = kit.contact;
+  const openEmbed = openMedia?.kind === 'video' ? videoEmbed(openMedia.video.youtubeUrl) : null;
   const hasContact = Boolean(contact.email || contact.phone || contact.location || contact.note);
 
   return (
@@ -101,7 +143,9 @@ export const ElectronicPressKit: React.FC = () => {
       <div className="epk-grid">
         <div>
           {main ? (
-            <img className="epk-photo" src={main.url} alt={main.alt || 'Corey Smaller'} />
+            <button type="button" className="epk-zoom" onClick={() => setOpenMedia({ kind: 'image', image: main })}>
+              <img className="epk-photo" src={main.url} alt={main.alt || 'Corey Smaller'} />
+            </button>
           ) : (
             <div className="epk-photo epk-photo-empty">Photo coming soon.</div>
           )}
@@ -113,7 +157,9 @@ export const ElectronicPressKit: React.FC = () => {
         {others.length > 0 ? (
           <div className="epk-extras">
             {others.map((image) => (
-              <img key={image.id} src={image.url} alt={image.alt || 'Corey Smaller'} />
+              <button key={image.id} type="button" className="epk-zoom" onClick={() => setOpenMedia({ kind: 'image', image })}>
+                <img src={image.url} alt={image.alt || 'Corey Smaller'} />
+              </button>
             ))}
           </div>
         ) : null}
@@ -122,22 +168,16 @@ export const ElectronicPressKit: React.FC = () => {
       {kit.videos.length > 0 ? (
         <div className="epk-block">
           <h3 className="display epk-subhead">Video</h3>
-          <div className="epk-media">
+          <div className="epk-videos">
             {kit.videos.map((video) => {
-              const embed = videoEmbed(video.youtubeUrl);
+              const poster = videoPoster(video);
               return (
-                <figure key={video.id}>
-                  <figcaption>{video.title}</figcaption>
-                  {embed ? (
-                    <iframe
-                      className="epk-frame"
-                      src={embed.src}
-                      title={video.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  ) : null}
-                </figure>
+                <button key={video.id} type="button" className="epk-video" onClick={() => setOpenMedia({ kind: 'video', video })}>
+                  <span className="epk-video-still">
+                    {poster ? <img src={poster} alt="" /> : null}
+                  </span>
+                  <span className="epk-video-title">{video.title}</span>
+                </button>
               );
             })}
           </div>
@@ -232,6 +272,36 @@ export const ElectronicPressKit: React.FC = () => {
         </div>
       ) : null}
       {toast ? <Toast kind={toast.kind} message={toast.message} onDismiss={() => setToast(null)} /> : null}
+      {openMedia ? (
+        <dialog
+          ref={dialogRef}
+          className="epk-lightbox"
+          aria-label={openMedia.kind === 'image' ? (openMedia.image.alt || 'Corey Smaller') : openMedia.video.title}
+          onClose={() => setOpenMedia(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeMedia();
+          }}
+        >
+          <div className="epk-lightbox-wrap">
+            <button type="button" className="epk-lightbox-close" aria-label="Close" onClick={closeMedia}>
+              <span aria-hidden="true">&times;</span>
+            </button>
+            <div className="epk-lightbox-frame">
+              {openMedia.kind === 'image' ? (
+                <img src={openMedia.image.url} alt={openMedia.image.alt || 'Corey Smaller'} />
+              ) : openEmbed ? (
+                <iframe
+                  className="epk-lightbox-player"
+                  src={withAutoplay(openEmbed.src)}
+                  title={openMedia.video.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : null}
+            </div>
+          </div>
+        </dialog>
+      ) : null}
     </section>
   );
 };

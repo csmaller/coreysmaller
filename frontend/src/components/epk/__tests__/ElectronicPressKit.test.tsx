@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ElectronicPressKit } from '../ElectronicPressKit';
 
@@ -125,5 +125,51 @@ describe('ElectronicPressKit songs', () => {
     const video = await screen.findByRole('heading', { name: 'Video' });
     const songs = screen.getByRole('heading', { name: 'Song list' });
     expect(video.compareDocumentPosition(songs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('opens a full size photo when an image is clicked', async () => {
+    const user = userEvent.setup();
+    getEpk.mockResolvedValue({
+      ...kit,
+      images: [
+        { id: 'img-1', url: 'https://example.com/main.jpg', alt: 'Main portrait', isMain: true },
+        { id: 'img-2', url: 'https://example.com/extra.jpg', alt: 'Extra photo', isMain: false },
+      ],
+    });
+    render(<ElectronicPressKit />);
+
+    const extra = await screen.findByRole('button', { name: 'Extra photo' });
+    expect(extra).toHaveClass('epk-zoom');
+    await user.click(extra);
+
+    const dialog = screen.getByRole('dialog', { name: 'Extra photo' });
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'https://example.com/extra.jpg');
+    expect(dialog.querySelector('.epk-lightbox-frame')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens a video from a three-up grid', async () => {
+    const user = userEvent.setup();
+    getEpk.mockResolvedValue({
+      ...kit,
+      videos: [
+        { id: 'video-1', title: 'Live at the barn', youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+        { id: 'video-2', title: 'Second song', youtubeUrl: 'https://www.youtube.com/watch?v=abcdefghijk' },
+        { id: 'video-3', title: 'Third song', youtubeUrl: 'https://youtu.be/zzzzzzzzzzz' },
+      ],
+    });
+    render(<ElectronicPressKit />);
+
+    const first = await screen.findByRole('button', { name: 'Live at the barn' });
+    expect(first.parentElement).toHaveClass('epk-videos');
+    expect(first.querySelector('img')).toHaveAttribute('src', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+    await user.click(first);
+
+    const dialog = screen.getByRole('dialog', { name: 'Live at the barn' });
+    expect(dialog.querySelector('iframe')).toHaveAttribute('src', expect.stringContaining('https://www.youtube.com/embed/dQw4w9WgXcQ'));
+    expect(dialog.querySelector('iframe')).toHaveAttribute('src', expect.stringContaining('autoplay=1'));
+    fireEvent.click(dialog);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
