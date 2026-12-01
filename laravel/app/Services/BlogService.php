@@ -33,13 +33,14 @@ class BlogService
      * @param int $limit Items per page (default: 10)
      * @return array Paginated blog posts with metadata
      */
-    public function findAll(int $page = 1, int $limit = 10, string $audience = 'public', bool $manage = false, bool $volumesFirst = false): array
+    public function findAll(int $page = 1, int $limit = 10, string $audience = 'public', bool $manage = false, bool $volumesFirst = false, ?string $view = null): array
     {
         BlogPost::ensureVisibilityColumn();
         $includeDrafts = $manage && $audience === 'admin';
-        $cacheKey = "blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:" . ($includeDrafts ? '1' : '0') . ':volumes:' . ($volumesFirst ? '1' : '0');
+        $view = in_array($view, ['volumes', 'posts'], true) ? $view : null;
+        $cacheKey = "blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:" . ($includeDrafts ? '1' : '0') . ':volumes:' . ($volumesFirst ? '1' : '0') . ':view:' . ($view ?? 'mixed');
         
-        return Cache::remember($cacheKey, 300, function () use ($page, $limit, $audience, $includeDrafts, $volumesFirst) {
+        return Cache::remember($cacheKey, 300, function () use ($page, $limit, $audience, $includeDrafts, $volumesFirst, $view) {
             if ($includeDrafts) {
                 $query = BlogPost::query()->orderBy('createdAt', 'desc');
                 $this->applyAudience($query, $audience, true);
@@ -54,7 +55,28 @@ class BlogService
 
             $query = BlogPost::query();
             $this->applyAudience($query, $audience, false);
-            $entries = $this->groupForReaders($query->get(), $audience === 'admin', $volumesFirst);
+            $posts = $query->get();
+            if ($view === 'posts') {
+                $entries = $posts
+                    ->sort(function (BlogPost $left, BlogPost $right) {
+                        return $this->compareCatalogOrder(
+                            (int) ($left->wordsOrder ?? 0),
+                            (int) ($right->wordsOrder ?? 0),
+                            $this->sortStamp($right) <=> $this->sortStamp($left)
+                        );
+                    })
+                    ->map(fn (BlogPost $post) => $this->summarizePost($post, $audience === 'admin'))
+                    ->values()
+                    ->all();
+            } else {
+                $entries = $this->groupForReaders($posts, $audience === 'admin', $volumesFirst);
+                if ($view === 'volumes') {
+                    $entries = array_values(array_filter(
+                        $entries,
+                        fn (array $entry) => ($entry['type'] ?? '') === 'volume'
+                    ));
+                }
+            }
             $total = count($entries);
 
             return [
@@ -295,6 +317,13 @@ class BlogService
                 foreach (['public', 'member', 'admin'] as $audience) {
                     Cache::forget("blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:0");
                     Cache::forget("blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:1");
+                    foreach (['0', '1'] as $manage) {
+                        foreach (['0', '1'] as $volumes) {
+                            foreach (['mixed', 'volumes', 'posts'] as $view) {
+                                Cache::forget("blog:list:page:{$page}:limit:{$limit}:audience:{$audience}:manage:{$manage}:volumes:{$volumes}:view:{$view}");
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -378,6 +407,19 @@ class BlogService
                 }
             }
 
+            $leftType = $left['item']['type'] ?? '';
+            $rightType = $right['item']['type'] ?? '';
+            if ($leftType !== '' && $leftType === $rightType) {
+                $leftOrder = $leftType === 'volume'
+                    ? (int) ($left['item']['volumeOrder'] ?? 0)
+                    : (int) ($left['item']['wordsOrder'] ?? 0);
+                $rightOrder = $rightType === 'volume'
+                    ? (int) ($right['item']['volumeOrder'] ?? 0)
+                    : (int) ($right['item']['wordsOrder'] ?? 0);
+
+                return $this->compareCatalogOrder($leftOrder, $rightOrder, $right['sort'] <=> $left['sort']);
+            }
+
             return $right['sort'] <=> $left['sort'];
         });
 
@@ -403,16 +445,21 @@ class BlogService
         }
 
         $description = null;
+        $volumeOrder = 0;
         foreach ($chapters as $chapter) {
             $text = trim((string) ($chapter->volumeDescription ?? ''));
-            if ($text !== '') {
+            if ($description === null && $text !== '') {
                 $description = $text;
-                break;
+            }
+            $value = (int) ($chapter->volumeOrder ?? 0);
+            if ($value > 0 && ($volumeOrder === 0 || $value < $volumeOrder)) {
+                $volumeOrder = $value;
             }
         }
 
         $summary = [
             'type' => 'volume',
+            'volumeOrder' => $volumeOrder,
             'id' => $first->id,
             'title' => $title,
             'slug' => Str::slug($title),
@@ -459,6 +506,7 @@ class BlogService
             'volume' => $post->volume,
             'volumeSlug' => $post->volume ? Str::slug($post->volume) : null,
             'chapterOrder' => (int) ($post->chapterOrder ?? 0),
+            'wordsOrder' => (int) ($post->wordsOrder ?? 0),
             'slug' => $post->slug,
             'publishedAt' => $post->publishedAt?->toIso8601String(),
             'createdAt' => $post->createdAt?->toIso8601String(),
@@ -510,11 +558,17 @@ class BlogService
         if (!$data['volume']) {
             $data['chapterOrder'] = 0;
             $data['volumeDescription'] = null;
+            $data['volumeOrder'] = 0;
         } elseif (!$sameVolume) {
             $max = BlogPost::query()
                 ->whereRaw('LOWER(volume) = ?', [mb_strtolower($data['volume'])])
                 ->max('chapterOrder');
             $data['chapterOrder'] = ((int) $max) + 1;
+            $order = BlogPost::query()
+                ->whereRaw('LOWER(volume) = ?', [mb_strtolower($data['volume'])])
+                ->where('volumeOrder', '>', 0)
+                ->min('volumeOrder');
+            $data['volumeOrder'] = $order ? (int) $order : 0;
             $description = BlogPost::query()
                 ->whereRaw('LOWER(volume) = ?', [mb_strtolower($data['volume'])])
                 ->whereNotNull('volumeDescription')
@@ -552,9 +606,14 @@ class BlogService
                     'title' => $post->volume,
                     'slug' => Str::slug((string) $post->volume),
                     'description' => '',
+                    'order' => 0,
                     'wordCount' => 0,
                     'chapters' => [],
                 ];
+            }
+            $value = (int) ($post->volumeOrder ?? 0);
+            if ($value > 0 && ($volumes[$key]['order'] === 0 || $value < $volumes[$key]['order'])) {
+                $volumes[$key]['order'] = $value;
             }
             $description = trim((string) ($post->volumeDescription ?? ''));
             if ($volumes[$key]['description'] === '' && $description !== '') {
@@ -572,7 +631,68 @@ class BlogService
             ];
         }
 
-        return array_values($volumes);
+        $volumes = array_values($volumes);
+        usort($volumes, function (array $left, array $right) {
+            $leftOrder = (int) ($left['order'] ?? 0);
+            $rightOrder = (int) ($right['order'] ?? 0);
+            if ($leftOrder !== $rightOrder) {
+                if ($leftOrder === 0) {
+                    return 1;
+                }
+                if ($rightOrder === 0) {
+                    return -1;
+                }
+
+                return $leftOrder <=> $rightOrder;
+            }
+
+            return strcasecmp((string) $left['title'], (string) $right['title']);
+        });
+
+        return $volumes;
+    }
+
+    public function setWordsOrder(string $kind, string $subject, int $sortOrder): void
+    {
+        BlogPost::ensureVisibilityColumn();
+        $subject = trim($subject);
+        $sortOrder = max(0, min(999, $sortOrder));
+        if (!in_array($kind, ['post', 'volume'], true) || $subject === '') {
+            throw new \InvalidArgumentException('Choose a blog post or a volume.');
+        }
+
+        if ($kind === 'post') {
+            $updated = BlogPost::query()->where('id', $subject)->update(['wordsOrder' => $sortOrder]);
+            if ($updated === 0) {
+                throw new ModelNotFoundException('Blog post not found');
+            }
+        } else {
+            $match = collect($this->listVolumes())->first(fn (array $volume) => $volume['slug'] === $subject);
+            if (!$match) {
+                throw new ModelNotFoundException('Volume not found');
+            }
+            BlogPost::query()
+                ->whereRaw('LOWER(volume) = ?', [mb_strtolower((string) $match['title'])])
+                ->update(['volumeOrder' => $sortOrder]);
+        }
+
+        $this->invalidateListCaches();
+        $this->invalidateRecentCaches();
+    }
+
+    private function compareCatalogOrder(int $leftOrder, int $rightOrder, int $fallback): int
+    {
+        if ($leftOrder === $rightOrder) {
+            return $fallback;
+        }
+        if ($leftOrder === 0) {
+            return 1;
+        }
+        if ($rightOrder === 0) {
+            return -1;
+        }
+
+        return $leftOrder <=> $rightOrder;
     }
 
     /**
@@ -798,6 +918,17 @@ class BlogService
             }
         }
 
+        $ordered = array_filter($data, fn (array $card) => $this->catalogOrder($card) > 0);
+        if ($ordered !== []) {
+            usort($data, function (array $left, array $right) {
+                return $this->compareCatalogOrder(
+                    $this->catalogOrder($left),
+                    $this->catalogOrder($right),
+                    0
+                );
+            });
+        }
+
         return [
             'data' => $data,
             'selection' => $selection,
@@ -855,6 +986,15 @@ class BlogService
         }
 
         return $this->homePayload('admin');
+    }
+
+    private function catalogOrder(array $card): int
+    {
+        if (($card['type'] ?? '') === 'volume') {
+            return (int) ($card['volumeOrder'] ?? 0);
+        }
+
+        return (int) ($card['wordsOrder'] ?? 0);
     }
 
     private function assertHomeSubject(string $kind, string $subject): void

@@ -8,6 +8,7 @@ jest.mock('../../../services/blog', () => ({
     listVolumes: jest.fn(),
     updateVolume: jest.fn(),
     reorderVolume: jest.fn(),
+    setWordsOrder: jest.fn(),
   },
 }));
 
@@ -109,7 +110,8 @@ describe('VolumeSorter', () => {
       />
     );
 
-    const words = await screen.findByRole('checkbox', { name: 'Show Relationships under Words' });
+    const words = await screen.findByRole('checkbox', { name: 'Show Relationships on the home page' });
+    expect(screen.getByLabelText('Words order for Relationships')).toBeInTheDocument();
     const edit = screen.getByRole('button', { name: 'Edit' });
     expect(words.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 

@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-const INSTAGRAM_URL = 'https://www.instagram.com/coreshot_music/';
+const INSTAGRAM_URL = 'https://www.instagram.com/coreshot_music/?utm_source=instagram';
 
 export const InstagramLink: React.FC<{ className?: string }> = ({ className }) => {
   const gradientId = `instagram-${useId().replace(/:/g, '')}`;

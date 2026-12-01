@@ -12,14 +12,20 @@ describe('analyticsService', () => {
     });
 
     await analyticsService.recordPageView('/blog');
+    await analyticsService.recordPageView('/', { referrer: 'https://www.google.com/', utmSource: '' });
     await analyticsService.recordEvent('epk');
     await analyticsService.recordEvent('song-list');
     const summary = await analyticsService.getSummary();
 
     expect(apiService.post).toHaveBeenCalledWith('/analytics/views', { path: '/blog' });
+    expect(apiService.post).toHaveBeenCalledWith('/analytics/views', {
+      path: '/',
+      referrer: 'https://www.google.com/',
+      utmSource: '',
+    });
     expect(apiService.post).toHaveBeenCalledWith('/analytics/events', { name: 'epk' });
     expect(apiService.post).toHaveBeenCalledWith('/analytics/events', { name: 'song-list' });
-    expect(apiService.get).toHaveBeenCalledWith('/analytics');
+    expect(apiService.get).toHaveBeenCalledWith('/analytics?days=7');
     expect(summary.totalViews).toBe(4);
   });
 });

@@ -6,6 +6,9 @@ import { videoService } from '../../services/video';
 import { audioService } from '../../services/audio';
 import type { BlogPost, MusicTrack, VideoContent, AudioContent } from '../../types';
 import { formatWordCount } from '../blog/WordCount';
+import { ContactInbox } from './ContactInbox';
+import { UnreadCount } from './UnreadCount';
+import { contactInbox, publishUnread, type ContactMessage } from '../../services/contactInbox';
 
 interface ContentStats {
   blogPosts: number;
@@ -41,6 +44,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     audio: []
   });
   const [loading, setLoading] = useState(true);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [unread, setUnread] = useState(0);
+
+  const applyUnread = (next: number) => {
+    setUnread(next);
+    publishUnread(next);
+  };
+
+  const openMessage = (id: number) => {
+    setMessages((current) => current.map((message) => message.id === id ? { ...message, read: true } : message));
+    contactInbox.markRead(id).then(applyUnread).catch(() => {});
+  };
+
+  const markMessages = async (ids: number[]) => {
+    const next = await contactInbox.markReadMany(ids);
+    setMessages((current) => current.map((message) => ids.includes(message.id) ? { ...message, read: true } : message));
+    applyUnread(next);
+  };
+
+  const deleteMessages = async (ids: number[]) => {
+    const next = await contactInbox.remove(ids);
+    setMessages((current) => current.filter((message) => !ids.includes(message.id)));
+    applyUnread(next);
+  };
 
   useEffect(() => {
     loadDashboardData();
@@ -51,12 +78,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setLoading(true);
       
       // Load content counts and recent items
-      const [postsResponse, tracksResponse, videosResponse, audioResponse] = await Promise.all([
+      const [postsResponse, tracksResponse, videosResponse, audioResponse, inbox] = await Promise.all([
         blogService.getAllPosts(1, 5),
         musicService.getAllTracks(),
         videoService.getAllVideos(),
-        audioService.getAllAudio()
+        audioService.getAllAudio(),
+        contactInbox.list().catch(() => ({ messages: [], unread: 0 })),
       ]);
+      setMessages(inbox.messages);
+      setUnread(inbox.unread);
+      publishUnread(inbox.unread);
 
       const tracks = tracksResponse.data || [];
       const videos = videosResponse.data || [];
@@ -109,6 +140,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   return (
     <div className="space-y-8">
+      <section className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold flex items-center">
+            Messages
+            <UnreadCount count={unread} />
+          </h2>
+          <Link to="/admin/messages" className="text-sm font-medium text-blue-700">View all</Link>
+        </div>
+        <ContactInbox messages={messages.slice(0, 8)} onOpen={openMessage} onMarkRead={markMessages} onDelete={deleteMessages} />
+      </section>
       {/* Content Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-lg shadow-sm border">

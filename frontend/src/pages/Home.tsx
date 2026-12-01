@@ -8,6 +8,9 @@ import type { RecentContent } from '../services/contentAggregation';
 import { blogEntryHref } from '../utils/blogHref';
 import { scrollToId } from '../utils/scrollToId';
 import { WordCount } from '../components/blog/WordCount';
+import { GigCard } from '../components/gigs/GigCard';
+import { GigModal } from '../components/gigs/GigModal';
+import { gigsService, type Gig } from '../services/gigs';
 
 const emptyContent: RecentContent = {
   recentPosts: [],
@@ -33,6 +36,8 @@ function labelDate(value?: Date | string) {
 export const Home: React.FC = () => {
   const location = useLocation();
   const [content, setContent] = useState<RecentContent>(emptyContent);
+  const [gigs, setGigs] = useState<Gig[]>([]);
+  const [selectedGig, setSelectedGig] = useState<Gig | null>(null);
   const [loading, setLoading] = useState(true);
 
   useLayoutEffect(() => {
@@ -52,8 +57,13 @@ export const Home: React.FC = () => {
 
     const load = async () => {
       try {
-        const recentContent = await contentAggregationService.getRecentContent(3);
-        if (active) setContent(recentContent);
+        const [recentContent, gigList] = await Promise.all([
+          contentAggregationService.getRecentContent(3),
+          gigsService.list().catch(() => ({ upcoming: [], archive: [], success: false })),
+        ]);
+        if (!active) return;
+        setContent(recentContent);
+        setGigs(gigList.upcoming || []);
       } catch (error) {
         console.error('Error loading home page content:', error);
       } finally {
@@ -99,6 +109,8 @@ export const Home: React.FC = () => {
             <span>Musician</span>
             <span className="accent">/</span>
             <span>Writer</span>
+            <span className="accent">/</span>
+            <span>Adventurer</span>
           </div>
           <h1 className="display hero-title">
             Corey
@@ -123,7 +135,19 @@ export const Home: React.FC = () => {
           </div>
         </div>
 
-        <section className="container section first" id="audio" aria-busy={loading}>
+        <section className="container section first" id="gigs">
+          <div className="section-head">
+            <h2 className="display section-title">Gigs</h2>
+            <span className="mono-label section-index"><Link to="/gigs">Gig schedule &rarr;</Link></span>
+          </div>
+          {!loading && gigs.length === 0 ? <p>No upcoming gigs.</p> : null}
+          <div className="gigs">
+            {gigs.map((gig) => <GigCard key={gig.id} gig={gig} onSelect={setSelectedGig} />)}
+          </div>
+          <GigModal gig={selectedGig} onClose={() => setSelectedGig(null)} />
+        </section>
+
+        <section className="container section" id="audio" aria-busy={loading}>
           <div className="section-head">
             <h2 className="display section-title">Sounds</h2>
             <span className="mono-label section-index">01 / <Link to="/audio">All audio &rarr;</Link></span>

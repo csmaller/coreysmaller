@@ -8,6 +8,7 @@ import { parseTags } from '../../utils/tags';
 import { WordCount } from './WordCount';
 
 interface BlogListProps {
+  view?: 'volumes' | 'posts';
   showAdminActions?: boolean;
   onEdit?: (post: BlogPost) => void;
   onDelete?: (postId: number | string) => void;
@@ -15,7 +16,8 @@ interface BlogListProps {
   onPlaceHome?: (kind: 'post' | 'volume', subject: string, sortOrder: number | null) => void;
 }
 
-export const BlogList: React.FC<BlogListProps> = ({ 
+export const BlogList: React.FC<BlogListProps> = ({
+  view = 'volumes',
   showAdminActions = false,
   onEdit,
   onDelete,
@@ -32,11 +34,13 @@ export const BlogList: React.FC<BlogListProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPosts = async (page: number = 1) => {
+  const loadPosts = async (page: number = 1, nextView: 'volumes' | 'posts' = view) => {
     try {
       setLoading(true);
       setError(null);
-      const response = await blogService.getAllPosts(page, pagination.limit, showAdminActions);
+      const response = showAdminActions
+        ? await blogService.getAllPosts(page, pagination.limit, true)
+        : await blogService.getAllPosts(page, pagination.limit, false, nextView);
       setPosts(response.data);
       setPagination({
         page: response.pagination.page,
@@ -53,8 +57,8 @@ export const BlogList: React.FC<BlogListProps> = ({
   };
 
   useEffect(() => {
-    loadPosts();
-  }, []);
+    loadPosts(1, view);
+  }, [view, showAdminActions]);
 
   const handlePageChange = (newPage: number) => {
     loadPosts(newPage);
@@ -136,7 +140,9 @@ export const BlogList: React.FC<BlogListProps> = ({
   if (posts.length === 0) {
     return (
       <div className="text-center py-12">
-        <div className="text-gray-500 text-lg mb-4">No blog posts found</div>
+        <div className="text-gray-500 text-lg mb-4">
+          {showAdminActions || view === 'posts' ? 'No blog posts found' : 'No volumes found'}
+        </div>
         {showAdminActions && (
           <p className="text-gray-400">Create your first blog post to get started.</p>
         )}
@@ -243,6 +249,7 @@ export const BlogList: React.FC<BlogListProps> = ({
                     kind={post.type === 'volume' ? 'volume' : 'post'}
                     subject={post.type === 'volume' ? (post.slug || post.volumeSlug || '') : String(post.id)}
                     label={post.title}
+                    order={post.type === 'volume' ? (post.volumeOrder ?? 0) : (post.wordsOrder ?? 0)}
                     selection={homeSelection}
                     onChange={onPlaceHome}
                   />

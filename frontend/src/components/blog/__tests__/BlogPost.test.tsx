@@ -74,6 +74,7 @@ describe('BlogPost edit', () => {
       </MemoryRouter>
     );
 
+    expect(screen.queryByText('Short')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.queryByText('42 words')).not.toBeInTheDocument();

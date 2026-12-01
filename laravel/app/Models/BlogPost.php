@@ -72,6 +72,8 @@ class BlogPost extends Model
         'volume',
         'volumeDescription',
         'chapterOrder',
+        'volumeOrder',
+        'wordsOrder',
         'slug',
         'publishedAt',
     ];
@@ -192,6 +194,18 @@ class BlogPost extends Model
         if (!Schema::hasColumn('blog', 'volumeDescription')) {
             Schema::table('blog', function (Blueprint $table) {
                 $table->text('volumeDescription')->nullable();
+            });
+        }
+
+        if (!Schema::hasColumn('blog', 'volumeOrder')) {
+            Schema::table('blog', function (Blueprint $table) {
+                $table->unsignedInteger('volumeOrder')->default(0);
+            });
+        }
+
+        if (!Schema::hasColumn('blog', 'wordsOrder')) {
+            Schema::table('blog', function (Blueprint $table) {
+                $table->unsignedInteger('wordsOrder')->default(0);
             });
         }
     }

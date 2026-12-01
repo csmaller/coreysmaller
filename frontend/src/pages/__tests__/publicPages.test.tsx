@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { Blog } from '../Blog';
 import { Music } from '../Music';
@@ -65,6 +66,10 @@ describe('public pages use the poster shell', () => {
   it('renders the blog index', async () => {
     renderPage(<Blog />);
     expect(screen.getByRole('heading', { name: 'Words' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volumes' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText(/no volumes found/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Posts' }));
+    expect(screen.getByRole('button', { name: 'Posts' })).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText(/no blog posts found/i)).toBeInTheDocument();
     screen.getAllByRole('link', { name: 'Login' }).forEach((link) => {
       expect(link).toHaveAttribute('href', '/login#login');

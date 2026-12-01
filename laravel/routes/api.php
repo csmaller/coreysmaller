@@ -12,6 +12,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\EpkController;
 use App\Http\Controllers\HomePageController;
+use App\Http\Controllers\GigController;
 
 /*
 |--------------------------------------------------------------------------
@@ -45,6 +46,19 @@ Route::prefix('auth')->middleware('rate.limit:auth')->group(function () {
 Route::post('analytics/views', [AnalyticsController::class, 'store'])->middleware('rate.limit:api');
 Route::post('analytics/events', [AnalyticsController::class, 'storeEvent'])->middleware('rate.limit:api');
 Route::post('contact', [ContactController::class, 'store'])->middleware('rate.limit:contact');
+Route::middleware(['jwt.auth', 'admin'])->group(function () {
+    Route::get('contact', [ContactController::class, 'index']);
+    Route::post('contact/read', [ContactController::class, 'markReadMany']);
+    Route::delete('contact', [ContactController::class, 'destroyMany']);
+    Route::post('contact/{id}/read', [ContactController::class, 'markRead']);
+});
+
+Route::get('gigs', [GigController::class, 'index']);
+Route::middleware(['jwt.auth', 'admin'])->group(function () {
+    Route::post('gigs', [GigController::class, 'store']);
+    Route::post('gigs/{id}', [GigController::class, 'update']);
+    Route::delete('gigs/{id}', [GigController::class, 'destroy']);
+});
 
 Route::get('home', [HomePageController::class, 'show']);
 Route::put('home', [HomePageController::class, 'update'])->middleware(['jwt.auth', 'admin']);
@@ -74,6 +88,7 @@ Route::prefix('blog')->group(function () {
         Route::get('/volumes', [BlogController::class, 'volumes']);
         Route::put('/volumes', [BlogController::class, 'updateVolume']);
         Route::put('/volumes/order', [BlogController::class, 'reorderVolume']);
+        Route::put('/order', [BlogController::class, 'setWordsOrder']);
     });
     Route::get('/{id}', [BlogController::class, 'show']);
 

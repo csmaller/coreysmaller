@@ -69,7 +69,9 @@ class BlogController extends Controller
         
         $audience = $this->audience($request);
         $manage = $request->query('manage') === '1';
-        $result = $this->blogService->findAll($page, $limit, $audience, $manage, !$manage);
+        $view = $request->query('view');
+        $view = is_string($view) && in_array($view, ['volumes', 'posts'], true) && !$manage ? $view : null;
+        $result = $this->blogService->findAll($page, $limit, $audience, $manage, !$manage, $view);
         $data = ($result['grouped'] ?? false)
             ? $result['data']
             : $this->attachWordCounts(
@@ -417,6 +419,42 @@ class BlogController extends Controller
 
         return response()->json([
             'data' => $this->blogService->listVolumes(),
+            'success' => true,
+            'statusCode' => 200,
+            'timestamp' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Save where a post or volume sits in the Words lists.
+     */
+    public function setWordsOrder(Request $request): JsonResponse
+    {
+        $payload = $request->validate([
+            'kind' => ['required', 'in:post,volume'],
+            'subject' => ['required', 'string', 'max:200'],
+            'sortOrder' => ['required', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        try {
+            $this->blogService->setWordsOrder($payload['kind'], $payload['subject'], (int) $payload['sortOrder']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'statusCode' => 422,
+                'timestamp' => now()->toIso8601String(),
+            ], 422);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'statusCode' => 404,
+                'timestamp' => now()->toIso8601String(),
+            ], 404);
+        }
+
+        return response()->json([
             'success' => true,
             'statusCode' => 200,
             'timestamp' => now()->toIso8601String(),

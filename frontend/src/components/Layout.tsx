@@ -21,8 +21,17 @@ const TrackPageView: React.FC = () => {
       return;
     }
     sessionStorage.setItem(key, '1');
-    analyticsService.recordPageView(path).catch(() => {});
-  }, [location.pathname]);
+    const sourceKey = 'source-recorded';
+    const firstVisit = !sessionStorage.getItem(sourceKey);
+    if (firstVisit) {
+      sessionStorage.setItem(sourceKey, '1');
+    }
+    const utmSource = new URLSearchParams(location.search).get('utm_source') ?? '';
+    analyticsService.recordPageView(path, firstVisit ? {
+      referrer: document.referrer,
+      utmSource,
+    } : undefined).catch(() => {});
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (location.pathname !== '/' || location.hash !== '#epk') {

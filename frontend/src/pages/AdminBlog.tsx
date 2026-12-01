@@ -347,7 +347,7 @@ export const AdminBlog: React.FC = () => {
             <div className="bg-white shadow-sm border rounded-lg overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-200">
                 <h3 className="text-lg font-medium text-gray-900">Blog Posts</h3>
-                <p className="text-sm text-gray-600 mt-1">Check Words on a post or a volume to show it under Words. The home page lists at most 3.</p>
+                <p className="text-sm text-gray-600 mt-1">Order sets where a post sits on Words. Check Home to also show it on the home page. The home page lists at most 3.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -413,6 +413,7 @@ export const AdminBlog: React.FC = () => {
                                   kind="post"
                                   subject={String(post.id)}
                                   label={post.title}
+                                  order={post.wordsOrder ?? 0}
                                   selection={homeSelection}
                                   onChange={placeOnHome}
                                 />

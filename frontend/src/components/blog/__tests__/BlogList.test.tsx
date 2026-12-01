@@ -95,7 +95,7 @@ describe('BlogList', () => {
     });
 
     // Check that the service was called
-    expect(mockBlogService.getAllPosts).toHaveBeenCalledWith(1, 10, false);
+    expect(mockBlogService.getAllPosts).toHaveBeenCalledWith(1, 10, false, 'volumes');
   });
 
   it('shows loading state initially', () => {
@@ -128,7 +128,7 @@ describe('BlogList', () => {
     renderWithRouter(<BlogList />);
 
     await waitFor(() => {
-      expect(screen.getByText('No blog posts found')).toBeInTheDocument();
+      expect(screen.getByText('No volumes found')).toBeInTheDocument();
     });
   });
 

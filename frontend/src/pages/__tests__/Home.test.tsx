@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { Home } from '../Home';
 
@@ -50,6 +51,15 @@ jest.mock('../../services/epk', () => ({
     videos: [],
     audio: [],
   }),
+}));
+
+const listGigs = jest.fn();
+
+jest.mock('../../services/gigs', () => ({
+  ...jest.requireActual('../../services/gigs'),
+  gigsService: {
+    list: (...args: unknown[]) => listGigs(...args),
+  },
 }));
 
 jest.mock('../../services/contentAggregation', () => ({
@@ -108,6 +118,8 @@ describe('Home', () => {
     getRecentContent.mockReset();
     getEpk.mockReset();
     getHome.mockReset();
+    listGigs.mockReset();
+    listGigs.mockResolvedValue({ upcoming: [], archive: [], success: true });
     getHome.mockResolvedValue({
       about: 'Corey Smaller plays music, skis, and writes about both. He grew up in Massachusetts, lived in Utah from 2006, and moved to Edwards, Colorado in 2026.',
       writing: 'The essays on this site are the outlet. He writes them the same way he writes lyrics: to find out what he actually thinks. The subjects are the music, the mountains, and a life spent between the two.',
@@ -161,7 +173,7 @@ describe('Home', () => {
     const instagram = screen.getAllByRole('link', { name: 'Instagram' });
     expect(instagram).toHaveLength(2);
     instagram.forEach((link) => {
-      expect(link).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
+      expect(link).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/?utm_source=instagram');
       expect(link).toHaveAttribute('target', '_blank');
     });
     const footerInstagram = instagram.find((link) => link.closest('footer'));
@@ -174,7 +186,9 @@ describe('Home', () => {
     expect(footerInstagram!.compareDocumentPosition(loginLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/\[/)).not.toBeInTheDocument();
 
-    expect(await screen.findByText('No audio yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No upcoming gigs.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Gigs' })).toBeInTheDocument();
+    expect(screen.getByText('No audio yet.')).toBeInTheDocument();
     expect(screen.getByText('No video yet.')).toBeInTheDocument();
     expect(screen.getByText('No posts yet.')).toBeInTheDocument();
   });
@@ -190,6 +204,54 @@ describe('Home', () => {
     expect(screen.getByText('A climb')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /reflections at 50/i })).toHaveAttribute('href', '/blog/7');
     expect(screen.queryByText('No audio yet.')).not.toBeInTheDocument();
+  });
+
+  it('shows upcoming gigs and leaves past gigs off the home page', async () => {
+    getRecentContent.mockResolvedValue({
+      recentPosts: [],
+      featuredMusic: [],
+      latestVideos: [],
+      latestAudio: [],
+    });
+    listGigs.mockResolvedValue({
+      upcoming: [{
+        id: 4,
+        date: '2026-12-20',
+        startsAt: '19:00',
+        endsAt: '22:30',
+        venue: 'The Pearl',
+        description: 'Late set',
+        flyer: 'https://example.com/flyer.jpg',
+      }],
+      archive: [{
+        id: 2,
+        date: '2026-11-01',
+        startsAt: '20:00',
+        endsAt: '23:00',
+        venue: 'Old Room',
+        description: null,
+        flyer: null,
+      }],
+      success: true,
+    });
+
+    const user = userEvent.setup();
+    renderHome();
+
+    expect(await screen.findByRole('button', { name: /the pearl/i })).toBeInTheDocument();
+    expect(screen.getByText('Late set')).toBeInTheDocument();
+    expect(document.querySelector('.gig-flyer')).toHaveAttribute('src', 'https://example.com/flyer.jpg');
+    expect(screen.queryByText('Old Room')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /gig schedule/i })).toHaveAttribute('href', '/gigs');
+
+    await user.click(screen.getByRole('button', { name: /the pearl/i }));
+    const dialog = screen.getByRole('dialog', { name: 'The Pearl' });
+    expect(dialog).toHaveClass('gig-modal');
+    expect(dialog.querySelector('.gig-modal-flyer')).toHaveAttribute('src', 'https://example.com/flyer.jpg');
+    expect(dialog).toHaveTextContent('Late set');
+    expect(dialog).toHaveTextContent('7:00 PM');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('scrolls to the press kit when the page is opened at #epk', async () => {

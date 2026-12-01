@@ -40,10 +40,11 @@ describe('Navigation', () => {
     expect(screen.queryByRole('link', { name: 'Music' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sights' })).toHaveAttribute('href', '/video');
     expect(screen.getByRole('link', { name: 'Words' })).toHaveAttribute('href', '/blog');
+    expect(screen.getByRole('link', { name: 'Gigs' })).toHaveAttribute('href', '/gigs');
     expect(screen.getByRole('link', { name: 'EPK' })).toHaveAttribute('href', '/#epk');
     expect(screen.queryByRole('link', { name: 'About' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact');
-    expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
+    expect(screen.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/?utm_source=instagram');
     expect(screen.queryByRole('link', { name: 'coreysmaller@gmail.com' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /logout/i })).not.toBeInTheDocument();
@@ -89,7 +90,7 @@ describe('Navigation', () => {
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
     const logoutButton = screen.getByRole('button', { name: /logout/i });
     const instagram = screen.getByRole('link', { name: 'Instagram' });
-    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/');
+    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/coreshot_music/?utm_source=instagram');
     expect(logoutButton.compareDocumentPosition(instagram) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /logout/i }));
     expect(logout).toHaveBeenCalled();

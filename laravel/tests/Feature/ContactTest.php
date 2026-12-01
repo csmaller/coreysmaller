@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Mail\ContactMessage;
 use App\Models\ContactSubmission;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -315,5 +317,81 @@ class ContactTest extends TestCase
             ->assertJsonPath('message', 'Validation failed');
 
         Mail::assertNothingSent();
+    }
+
+    public function test_admin_lists_contact_messages_and_marks_one_read(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/contact', [
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+            'message' => 'Hello from the form.',
+        ])->assertCreated();
+
+        ContactSubmission::create([
+            'name' => 'Already read',
+            'email' => 'read@example.com',
+            'message' => 'An older note.',
+            'readAt' => now(),
+        ]);
+
+        $this->getJson('/api/contact')->assertUnauthorized();
+
+        $headers = ['Authorization' => 'Bearer ' . $this->adminToken()];
+        $list = $this->withHeaders($headers)->getJson('/api/contact')->assertOk();
+        $this->assertSame(1, $list->json('unread'));
+
+        $id = collect($list->json('data'))->firstWhere('name', 'Ada Lovelace')['id'];
+        $this->withHeaders($headers)->postJson('/api/contact/' . $id . '/read')
+            ->assertOk()
+            ->assertJsonPath('unread', 0)
+            ->assertJsonPath('data.read', true);
+
+        $this->assertNotNull(ContactSubmission::find($id)->readAt);
+    }
+
+    public function test_admin_can_mark_messages_read_and_delete_them_in_bulk(): void
+    {
+        Mail::fake();
+        $headers = ['Authorization' => 'Bearer ' . $this->adminToken()];
+
+        foreach (['Ada', 'Grace', 'Lin'] as $name) {
+            $this->postJson('/api/contact', [
+                'name' => $name,
+                'email' => strtolower($name).'@example.com',
+                'message' => 'Hello from '.$name,
+            ])->assertCreated();
+        }
+
+        $ids = ContactSubmission::query()->orderBy('id')->pluck('id')->all();
+        $this->withHeaders($headers)->postJson('/api/contact/read', ['ids' => [$ids[0], $ids[1]]])
+            ->assertOk()
+            ->assertJsonPath('unread', 1);
+        $this->assertNotNull(ContactSubmission::find($ids[0])->readAt);
+        $this->assertNull(ContactSubmission::find($ids[2])->readAt);
+
+        $this->withHeaders($headers)->deleteJson('/api/contact', ['ids' => [$ids[0], $ids[2]]])
+            ->assertOk()
+            ->assertJsonPath('unread', 0);
+        $this->assertSame(1, ContactSubmission::count());
+        $this->assertSame('Grace', ContactSubmission::sole()->name);
+
+        $this->withHeaders($headers)->postJson('/api/contact/read', ['ids' => []])
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'Validation failed');
+        $this->flushHeaders();
+        $this->deleteJson('/api/contact', ['ids' => [$ids[1]]])->assertUnauthorized();
+    }
+
+    private function adminToken(): string
+    {
+        $admin = User::create([
+            'email' => 'admin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+        ]);
+
+        return auth('api')->login($admin);
     }
 }

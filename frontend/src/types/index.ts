@@ -39,6 +39,8 @@ export interface BlogPost {
   volume?: string | null;
   volumeSlug?: string | null;
   chapterOrder?: number;
+  wordsOrder?: number;
+  volumeOrder?: number;
   chapterCount?: number;
   wordCount?: number;
   slug?: string;

@@ -10,6 +10,7 @@ class PageView extends Model
 
     protected $fillable = [
         'path',
+        'source',
         'createdAt',
     ];
 

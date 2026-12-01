@@ -84,7 +84,7 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
     <section className="bg-white border rounded-lg p-6 mb-8">
       <h2 className="text-xl font-semibold text-gray-900">Volumes</h2>
       <p className="text-sm text-gray-600 mt-1 mb-4">
-        Edit a volume to change its title, description, and chapters. Check Words to show a volume under Words on the home page. Up to 3 posts or volumes.
+        Edit a volume to change its title, description, and chapters. Order sets its place on Words. Check Home to also show it on the home page. The home page lists at most 3.
       </p>
       {error ? <p className="text-sm text-red-600 mb-3">{error}</p> : null}
       <ul className="space-y-2">
@@ -110,6 +110,7 @@ export const VolumeSorter: React.FC<VolumeSorterProps> = ({
                   kind="volume"
                   subject={volume.slug}
                   label={volume.title}
+                  order={volume.order ?? 0}
                   selection={homeSelection}
                   onChange={onPlaceHome}
                 />

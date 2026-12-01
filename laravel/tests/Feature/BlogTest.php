@@ -408,6 +408,16 @@ class BlogTest extends TestCase
         $this->assertSame(['Relationships', 'A single essay'], $titles->values()->all());
         $this->assertFalse($titles->contains('Relationships chapters 1-4'));
 
+        $volumes = $this->getJson('/api/blog?view=volumes')->assertOk();
+        $this->assertSame(['Relationships'], collect($volumes->json('data'))->pluck('title')->all());
+
+        $posts = $this->getJson('/api/blog?view=posts')->assertOk();
+        $this->assertEqualsCanonicalizing(
+            ['Relationships chapters 1-4', 'Relationships chapters 5-8', 'A single essay'],
+            collect($posts->json('data'))->pluck('title')->all()
+        );
+        $this->assertFalse(collect($posts->json('data'))->contains(fn ($row) => ($row['type'] ?? '') === 'volume'));
+
         $volume = collect($response->json('data'))->firstWhere('type', 'volume');
         $this->getJson('/api/blog/volumes/' . $volume['slug'])
             ->assertOk()

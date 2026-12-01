@@ -307,12 +307,6 @@ export const BlogPost: React.FC<BlogPostProps> = ({
               />
             </div>
           )}
-
-          {post.excerpt && (
-            <div className="text-lg text-gray-600 italic border-l-4 border-blue-200 pl-4 mb-6">
-              {post.excerpt}
-            </div>
-          )}
         </header>
 
         {/* Content */}

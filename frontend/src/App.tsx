@@ -26,6 +26,9 @@ const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics').then(module =
 const AdminUsers = lazy(() => import('./pages/AdminUsers').then(module => ({ default: module.AdminUsers })));
 const AdminEpk = lazy(() => import('./pages/AdminEpk').then(module => ({ default: module.AdminEpk })));
 const AdminHome = lazy(() => import('./pages/AdminHome').then(module => ({ default: module.AdminHome })));
+const AdminMessages = lazy(() => import('./pages/AdminMessages').then(module => ({ default: module.AdminMessages })));
+const Gigs = lazy(() => import('./pages/Gigs').then(module => ({ default: module.Gigs })));
+const AdminGigs = lazy(() => import('./pages/AdminGigs').then(module => ({ default: module.AdminGigs })));
 const Contact = lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
 const NotFound = lazy(() => import('./pages/NotFound').then(module => ({ default: module.NotFound })));
 
@@ -51,6 +54,7 @@ function App() {
               <Route path="/audio" element={<Audio />} />
               <Route path="/login" element={<Login />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/gigs" element={<Gigs />} />
               
               {/* Protected Admin Routes */}
               <Route 
@@ -116,6 +120,22 @@ function App() {
                     <AdminUsers />
                   </ProtectedRoute>
                 } 
+              />
+              <Route
+                path="/admin/gigs"
+                element={
+                  <ProtectedRoute>
+                    <AdminGigs />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/messages"
+                element={
+                  <ProtectedRoute>
+                    <AdminMessages />
+                  </ProtectedRoute>
+                }
               />
               <Route
                 path="/admin/home"

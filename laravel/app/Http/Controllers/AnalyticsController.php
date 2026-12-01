@@ -25,7 +25,15 @@ class AnalyticsController extends Controller
         }
 
         if (!str_starts_with($path, '/admin') && $path !== '/login') {
-            $this->analytics->record($path);
+            $source = null;
+            if ($request->exists('referrer') || $request->exists('utmSource')) {
+                $source = $this->analytics->classifySource(
+                    $request->input('referrer'),
+                    $request->input('utmSource'),
+                    $request->getHost(),
+                );
+            }
+            $this->analytics->record($path, $source);
         }
 
         return response()->json([
@@ -57,10 +65,19 @@ class AnalyticsController extends Controller
         ], 201);
     }
 
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
+        $raw = $request->query('days', '7');
+        if (!is_scalar($raw) || !in_array((string) $raw, ['1', '7', '30'], true)) {
+            return response()->json([
+                'statusCode' => 400,
+                'message' => 'Choose 1, 7, or 30 days.',
+                'timestamp' => now()->toIso8601String(),
+            ], 400);
+        }
+
         return response()->json([
-            'data' => $this->analytics->summary(),
+            'data' => $this->analytics->summary((int) $raw),
             'success' => true,
             'statusCode' => 200,
             'timestamp' => now()->toIso8601String(),

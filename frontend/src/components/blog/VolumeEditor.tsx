@@ -116,12 +116,13 @@ export const VolumeEditor: React.FC<VolumeEditorProps> = ({
       </h2>
       {onPlaceHome ? (
         <div className="mt-4 border border-gray-200 rounded-md p-4">
-          <p className="text-sm font-medium text-gray-900">Words on the home page</p>
-          <p className="text-sm text-gray-600 mt-1 mb-3">Check Words to show this volume under Words. The home page lists at most 3 posts or volumes.</p>
+          <p className="text-sm font-medium text-gray-900">Words</p>
+          <p className="text-sm text-gray-600 mt-1 mb-3">Order sets where this volume sits on Words. Check Home to also show it on the home page. The home page lists at most 3.</p>
           <HomePagePicker
             kind="volume"
             subject={volume.slug}
             label={volume.title}
+            order={volume.order ?? 0}
             selection={homeSelection}
             onChange={onPlaceHome}
           />

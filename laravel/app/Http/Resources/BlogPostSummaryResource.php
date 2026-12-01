@@ -36,6 +36,7 @@ class BlogPostSummaryResource extends JsonResource
             'volume' => $this->volume,
             'volumeSlug' => $this->volume ? Str::slug($this->volume) : null,
             'chapterOrder' => (int) ($this->chapterOrder ?? 0),
+            'wordsOrder' => (int) ($this->wordsOrder ?? 0),
             'slug' => $this->slug,
             'publishedAt' => $this->publishedAt?->toIso8601String(),
             'createdAt' => $this->createdAt->toIso8601String(),

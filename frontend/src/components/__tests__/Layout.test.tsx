@@ -37,6 +37,11 @@ describe('Layout analytics', () => {
     recordPageView.mockReset();
     recordEvent.mockResolvedValue(undefined);
     recordPageView.mockResolvedValue(undefined);
+    sessionStorage.clear();
+    Object.defineProperty(document, 'referrer', {
+      configurable: true,
+      get: () => '',
+    });
   });
 
   it('records an EPK visit when the page opens on the press kit', async () => {
@@ -59,5 +64,18 @@ describe('Layout analytics', () => {
     renderLayout('/blog');
 
     expect(recordEvent).not.toHaveBeenCalled();
+  });
+
+  it('records the referring site on the first page of a session', () => {
+    Object.defineProperty(document, 'referrer', {
+      configurable: true,
+      get: () => 'https://www.google.com/search?q=corey',
+    });
+    renderLayout('/blog?utm_source=instagram');
+
+    expect(recordPageView).toHaveBeenCalledWith('/blog', {
+      referrer: 'https://www.google.com/search?q=corey',
+      utmSource: 'instagram',
+    });
   });
 });

@@ -8,6 +8,7 @@ const links = [
   { to: '/audio', label: 'Sounds' },
   { to: '/video', label: 'Sights' },
   { to: '/blog', label: 'Words' },
+  { to: '/gigs', label: 'Gigs' },
   { to: '/#epk', label: 'EPK' },
   { to: '/contact', label: 'Contact' },
 ];

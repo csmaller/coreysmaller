@@ -408,11 +408,12 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({
             <p className="text-sm font-medium text-gray-900">Words on the home page</p>
             {post?.id ? (
               <>
-                <p className="text-sm text-gray-600 mt-1 mb-3">Check Words to show this post under Words. The home page lists at most 3 posts or volumes.</p>
+                <p className="text-sm text-gray-600 mt-1 mb-3">Order sets where this post sits on Words. Check Home to also show it on the home page. The home page lists at most 3.</p>
                 <HomePagePicker
                   kind="post"
                   subject={String(post.id)}
                   label={post.title}
+                  order={post.wordsOrder ?? 0}
                   selection={homeSelection}
                   onChange={onPlaceHome}
                 />

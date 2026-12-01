@@ -27,6 +27,7 @@ export interface BlogVolume {
   description?: string | null;
   chapterCount?: number;
   wordCount?: number;
+  order?: number;
   chapters: Array<BlogChapter | BlogPost>;
 }
 
@@ -45,9 +46,10 @@ export interface HomeBlogResponse {
 export interface UpdateBlogPostDto extends Partial<CreateBlogPostDto> {}
 
 export class BlogService {
-  async getAllPosts(page: number = 1, limit: number = 10, manage: boolean = false): Promise<PaginatedResponse<BlogPost>> {
+  async getAllPosts(page: number = 1, limit: number = 10, manage: boolean = false, view?: 'volumes' | 'posts'): Promise<PaginatedResponse<BlogPost>> {
     const scope = manage ? '&manage=1' : '';
-    return apiService.get<PaginatedResponse<BlogPost>>(`/blog?page=${page}&limit=${limit}${scope}`);
+    const list = !manage && view ? `&view=${view}` : '';
+    return apiService.get<PaginatedResponse<BlogPost>>(`/blog?page=${page}&limit=${limit}${scope}${list}`);
   }
 
   async getPostById(id: number | string): Promise<ApiResponse<BlogPost>> {
@@ -80,6 +82,10 @@ export class BlogService {
 
   async reorderVolume(volume: string, ids: Array<number | string>): Promise<ApiResponse<BlogVolume[]>> {
     return apiService.put<ApiResponse<BlogVolume[]>>('/blog/volumes/order', { volume, ids });
+  }
+
+  async setWordsOrder(kind: 'post' | 'volume', subject: string, sortOrder: number): Promise<ApiResponse<void>> {
+    return apiService.put<ApiResponse<void>>('/blog/order', { kind, subject, sortOrder });
   }
 
   async home(): Promise<HomeBlogResponse> {

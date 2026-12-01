@@ -23,6 +23,17 @@ jest.mock('../../../services/video', () => ({
   }
 }));
 
+jest.mock('../../../services/contactInbox', () => ({
+  contactInbox: {
+    list: jest.fn().mockResolvedValue({ messages: [], unread: 0 }),
+    markRead: jest.fn(),
+    markReadMany: jest.fn(),
+    remove: jest.fn(),
+  },
+  publishUnread: jest.fn(),
+  UNREAD_EVENT: 'contact-unread',
+}));
+
 jest.mock('../../../services/audio', () => ({
   audioService: {
     getAllAudio: jest.fn(),

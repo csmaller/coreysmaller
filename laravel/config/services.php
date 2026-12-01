@@ -31,4 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'instagram' => [
+        'token' => env('INSTAGRAM_ACCESS_TOKEN'),
+        'account_id' => env('INSTAGRAM_ACCOUNT_ID'),
+        'page_id' => env('FACEBOOK_PAGE_ID'),
+        'graph_version' => env('INSTAGRAM_GRAPH_VERSION', 'v27.0'),
+    ],
+
 ];

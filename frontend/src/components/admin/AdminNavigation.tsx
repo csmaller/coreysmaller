@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../../contexts/AuthContext';
+import { contactInbox, UNREAD_EVENT } from '../../services/contactInbox';
+import { UnreadCount } from './UnreadCount';
 
 interface AdminNavigationProps {
   currentView?: string;
@@ -15,6 +17,25 @@ export const AdminNavigation: React.FC<AdminNavigationProps> = ({
 }) => {
   const { logout } = useAuthContext();
   const location = useLocation();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    contactInbox.list()
+      .then((inbox) => {
+        if (active) setUnread(inbox.unread);
+      })
+      .catch(() => {});
+    const onUnread = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail;
+      if (typeof count === 'number') setUnread(count);
+    };
+    window.addEventListener(UNREAD_EVENT, onUnread);
+    return () => {
+      active = false;
+      window.removeEventListener(UNREAD_EVENT, onUnread);
+    };
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -39,12 +60,30 @@ export const AdminNavigation: React.FC<AdminNavigationProps> = ({
 
   const navigationItems = [
     {
+      path: '/admin/messages',
+      label: 'Messages',
+      icon: (
+        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+      )
+    },
+    {
       path: '/admin',
       label: 'Dashboard',
       icon: (
         <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z" />
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z" />
+        </svg>
+      )
+    },
+    {
+      path: '/admin/gigs',
+      label: 'Gigs',
+      icon: (
+        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
       )
     },
@@ -154,6 +193,7 @@ export const AdminNavigation: React.FC<AdminNavigationProps> = ({
                     >
                       {item.icon}
                       {item.label}
+                      {item.path === '/admin/messages' ? <UnreadCount count={unread} /> : null}
                     </Link>
                   )}
                 </div>
